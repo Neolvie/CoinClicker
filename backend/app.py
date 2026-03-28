@@ -3,7 +3,7 @@ import json
 import sqlite3
 import secrets
 import hashlib
-from datetime import datetime
+from datetime import datetime, timezone
 from flask import Flask, request, jsonify, g
 from flask_cors import CORS
 
@@ -160,7 +160,7 @@ def register():
     if existing:
         return jsonify({"error": "Пользователь уже существует"}), 409
 
-    now = datetime.utcnow().isoformat()
+    now = datetime.now(timezone.utc).isoformat()
     db.execute(
         "INSERT INTO users (username, password_hash, created_at, last_played) VALUES (?,?,?,?)",
         (username, hash_password(password), now, now),
@@ -190,7 +190,7 @@ def login():
         return jsonify({"error": "Неверный пароль"}), 401
 
     token = secrets.token_hex(32)
-    now = datetime.utcnow().isoformat()
+    now = datetime.now(timezone.utc).isoformat()
     db.execute("INSERT INTO tokens (token, username, created_at) VALUES (?,?,?)", (token, username, now))
     db.commit()
     return jsonify({"token": token, "username": username})
@@ -227,7 +227,7 @@ def save_game():
         return err
 
     game_data = request.get_json(force=True)
-    now = datetime.utcnow().isoformat()
+    now = datetime.now(timezone.utc).isoformat()
 
     db = get_db()
     db.execute(
