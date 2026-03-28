@@ -1,0 +1,3192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>⚔️ Mega Clicker - Boss Battle RPG</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            overflow-x: hidden;
+            transition: background 1s ease;
+            position: relative;
+        }
+
+        .location-1 { background: linear-gradient(135deg, #2b1055 0%, #7597de 100%); }
+        .location-2 { background: linear-gradient(135deg, #134E5E 0%, #71B280 100%); }
+        .location-3 { background: linear-gradient(135deg, #DA22FF 0%, #9733EE 100%); }
+        .location-4 { background: linear-gradient(135deg, #f12711 0%, #f5af19 100%); }
+        .location-5 { background: linear-gradient(135deg, #000428 0%, #004e92 100%); }
+        .location-6 { background: linear-gradient(135deg, #8360c3 0%, #2ebf91 100%); }
+        .location-7 { background: linear-gradient(135deg, #FF512F 0%, #DD2476 100%); }
+        .location-8 { background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%); }
+        .location-9 { background: linear-gradient(135deg, #403B4A 0%, #E7E9BB 100%); }
+        .location-10 { background: linear-gradient(135deg, #FDC830 0%, #F37335 100%); }
+
+        .bg-effect {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            animation: float 20s infinite;
+            opacity: 0.3;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-100vh) rotate(360deg); }
+        }
+
+        .location-1 .particle { background: #fff; width: 5px; height: 5px; }
+        .location-2 .particle { background: #90EE90; width: 8px; height: 8px; border-radius: 50% 50% 0 0; }
+        .location-3 .particle { background: #E0FFFF; width: 10px; height: 10px; clip-path: polygon(50% 0%, 0% 100%, 100% 100%); }
+        .location-4 .particle { background: #FF4500; width: 12px; height: 12px; animation: float 15s infinite, pulse 2s infinite; }
+        .location-5 .particle { background: #4169E1; width: 6px; height: 6px; }
+        .location-6 .particle { background: #FFD700; width: 8px; height: 8px; }
+        .location-7 .particle { background: #FF1493; width: 10px; height: 10px; animation: float 12s infinite; }
+        .location-8 .particle { background: #00FF7F; width: 9px; height: 9px; clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); }
+        .location-9 .particle { background: #FF69B4; width: 7px; height: 7px; }
+        .location-10 .particle { background: #FFD700; width: 15px; height: 15px; animation: float 10s infinite, glow 1s infinite; }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.3; }
+            50% { transform: scale(1.5); opacity: 0.6; }
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 5px #FFD700; }
+            50% { box-shadow: 0 0 20px #FFD700, 0 0 30px #FFA500; }
+        }
+
+        .auth-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            padding: 20px;
+        }
+
+        .auth-container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 450px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .auth-title {
+            text-align: center;
+            color: #667eea;
+            font-size: 2em;
+            margin-bottom: 30px;
+            font-weight: bold;
+        }
+
+        .auth-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            background: #f0f0f0;
+            color: #666;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: all 0.3s;
+        }
+
+        .auth-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .auth-form {
+            display: none;
+        }
+
+        .auth-form.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .form-input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 45px 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 12px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.2em;
+            color: #666;
+            padding: 5px;
+            transition: color 0.3s;
+        }
+
+        .password-toggle:hover {
+            color: #667eea;
+        }
+
+        .password-requirements {
+            font-size: 0.8em;
+            color: #666;
+            margin-top: 5px;
+            padding: 8px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .auth-btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 1.1em;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .auth-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .error-message {
+            background: #ff416c;
+            color: white;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+            text-align: center;
+        }
+
+        .success-message {
+            background: #56ab2f;
+            color: white;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+            text-align: center;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            max-width: 850px;
+            width: 100%;
+            position: relative;
+            z-index: 10;
+            animation: slideIn 0.5s ease;
+            max-height: 95vh;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .game-container.active {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .user-info {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .location-badge {
+            display: inline-block;
+            padding: 8px 15px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.85em;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.8em;
+            transition: transform 0.2s;
+        }
+
+        .action-btn:hover { transform: scale(1.05); }
+        .action-btn.boss-btn { background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%); animation: bossPulse 2s infinite; }
+        .action-btn.armor-btn { background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%); }
+        .action-btn.buff-btn { background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%); color: #000; }
+        .action-btn.leaderboard-btn { background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%); color: #000; }
+        .action-btn.logout-btn { background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%); }
+        .action-btn.settings-btn { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+
+        @keyframes bossPulse {
+            0%, 100% { box-shadow: 0 0 5px rgba(255, 75, 43, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(255, 75, 43, 0.8); }
+        }
+
+        h1 { color: #4a00e0; margin-bottom: 10px; font-size: 1.6em; text-transform: uppercase; letter-spacing: 2px; }
+
+        .player-stats {
+            display: flex;
+            justify-content: space-around;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .player-stat {
+            text-align: center;
+            min-width: 80px;
+        }
+
+        .player-stat-value {
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+
+        .player-stat-label {
+            font-size: 0.75em;
+            opacity: 0.9;
+        }
+
+        .hp-bar-container {
+            width: 100%;
+            background: rgba(0,0,0,0.3);
+            height: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .hp-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff00, #ffff00, #ff0000);
+            transition: width 0.3s;
+        }
+
+        .debuff-warning {
+            background: linear-gradient(135deg, #ff0000 0%, #ff6b6b 100%);
+            color: white;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-weight: bold;
+            animation: debuffPulse 0.5s infinite;
+            display: none;
+        }
+
+        @keyframes debuffPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .prestige-info {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 8px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 0.85em;
+            font-weight: bold;
+        }
+
+        .permanent-buff-info {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #000;
+            padding: 8px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 0.85em;
+            font-weight: bold;
+            display: none;
+        }
+
+        .goal-container {
+            margin-bottom: 15px;
+            background: #eee;
+            border-radius: 15px;
+            height: 25px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .goal-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #f093fb 0%, #f5576c 100%);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .goal-text {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.75em;
+            font-weight: bold;
+            color: #333;
+            text-shadow: 0 0 2px white;
+        }
+
+        .coins-display {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            font-weight: 800;
+            box-shadow: 0 10px 20px rgba(56, 239, 125, 0.4);
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .click-btn {
+            background: linear-gradient(135deg, #ff9966 0%, #ff5e62 100%);
+            color: white;
+            border: none;
+            padding: 20px 40px;
+            font-size: 1.4em;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            transition: all 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 25px rgba(255, 94, 98, 0.5);
+            font-weight: bold;
+            outline: none;
+            width: 100%;
+            touch-action: manipulation;
+        }
+
+        .click-btn:hover { transform: scale(1.05); }
+        .click-btn:active { transform: scale(0.95); }
+        .click-btn.debuffed { filter: grayscale(0.8); animation: shake 0.5s infinite; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .upgrades-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .upgrade-card {
+            background: white;
+            border: 2px solid #eee;
+            border-radius: 12px;
+            padding: 12px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upgrade-card:hover:not(.disabled) {
+            border-color: #38ef7d;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .upgrade-card.disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            filter: grayscale(1);
+        }
+
+        .upgrade-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+
+        .upgrade-level {
+            font-size: 0.75em;
+            color: #666;
+            background: #f0f0f0;
+            padding: 2px 6px;
+            border-radius: 8px;
+            display: inline-block;
+            margin-bottom: 5px;
+        }
+
+        .upgrade-cost {
+            color: #ff5e62;
+            font-weight: bold;
+            font-size: 0.85em;
+        }
+
+        .upgrade-bonus {
+            font-size: 0.7em;
+            color: #11998e;
+            margin-top: 5px;
+        }
+
+        .stats-panel {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            justify-content: space-around;
+            font-size: 0.75em;
+            color: #555;
+            font-weight: bold;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .stat-item {
+            text-align: center;
+            min-width: 70px;
+        }
+
+        .stat-item span {
+            display: block;
+            font-size: 1em;
+            color: #4a00e0;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            max-width: 700px;
+            width: 100%;
+            max-height: 85vh;
+            overflow-y: auto;
+            animation: modalSlide 0.3s ease;
+        }
+
+        @keyframes modalSlide {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 1.4em;
+            color: #4a00e0;
+            font-weight: bold;
+        }
+
+        .modal-close {
+            background: #ff5e62;
+            color: white;
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2em;
+            transition: transform 0.2s;
+        }
+
+        .modal-close:hover { transform: rotate(90deg); }
+
+        .stat-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+
+        .stat-section-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 5px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .stat-row:last-child { border-bottom: none; }
+        .stat-label { color: #666; }
+        .stat-value { font-weight: bold; color: #4a00e0; }
+
+        .leaderboard-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .leaderboard-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 12px;
+            display: grid;
+            grid-template-columns: 50px 1fr 1fr 1fr;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .leaderboard-item.current-user {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #000;
+            font-weight: bold;
+        }
+
+        .leaderboard-rank {
+            font-size: 1.5em;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .leaderboard-name {
+            font-weight: bold;
+        }
+
+        .leaderboard-stat {
+            text-align: center;
+            font-size: 0.9em;
+        }
+
+        .leaderboard-header {
+            display: grid;
+            grid-template-columns: 50px 1fr 1fr 1fr;
+            gap: 10px;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .boss-list { display: grid; gap: 15px; }
+
+        .boss-card {
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s;
+        }
+
+        .boss-card.locked { background: #ccc; cursor: not-allowed; }
+        .boss-card.completed { background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%); }
+        .boss-card.current { animation: bossGlow 2s infinite; cursor: pointer; }
+        .boss-card.current:hover { transform: scale(1.02); }
+
+        @keyframes bossGlow {
+            0%, 100% { box-shadow: 0 0 10px rgba(255, 75, 43, 0.5); }
+            50% { box-shadow: 0 0 30px rgba(255, 75, 43, 0.8); }
+        }
+
+        .boss-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .boss-name { font-size: 1.2em; font-weight: bold; }
+        .boss-lair { font-size: 0.8em; opacity: 0.9; }
+
+        .boss-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .boss-stat {
+            background: rgba(255,255,255,0.2);
+            padding: 8px;
+            border-radius: 8px;
+            font-size: 0.85em;
+        }
+
+        .boss-hp-bar {
+            background: rgba(0,0,0,0.3);
+            height: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .boss-hp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff00, #ffff00, #ff0000);
+            transition: width 0.3s;
+        }
+
+        .boss-timer {
+            background: rgba(255,255,255,0.9);
+            color: #333;
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .boss-timer.danger {
+            background: #ff0000;
+            color: white;
+            animation: timerPulse 0.5s infinite;
+        }
+
+        @keyframes timerPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .sword-shop { display: grid; gap: 12px; }
+
+        .sword-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .sword-card:hover:not(.owned):not(.locked) { transform: scale(1.02); }
+        .sword-card.owned { background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%); opacity: 0.7; }
+        .sword-card.locked { background: #ccc; cursor: not-allowed; }
+        .sword-card.current { box-shadow: 0 0 15px rgba(255, 215, 0, 0.8); border: 2px solid #FFD700; }
+
+        .sword-info h3 { margin-bottom: 5px; }
+        .sword-stats { font-size: 0.85em; opacity: 0.9; }
+        .sword-price { text-align: right; font-weight: bold; }
+        .sword-image { 
+            width: 80px; 
+            height: 80px; 
+            object-fit: contain; 
+            margin-right: 10px; 
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+        }
+
+        .armor-shop { display: grid; gap: 12px; }
+
+        .armor-card {
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%);
+            color: white;
+            border-radius: 12px;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .armor-card:hover:not(.owned):not(.locked) { transform: scale(1.02); }
+        .armor-card.owned { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); opacity: 0.7; }
+        .armor-card.locked { background: #ccc; cursor: not-allowed; }
+        .armor-card.current { box-shadow: 0 0 15px rgba(255, 215, 0, 0.8); border: 2px solid #FFD700; }
+
+        .armor-info h3 { margin-bottom: 5px; }
+        .armor-stats { font-size: 0.85em; opacity: 0.9; }
+        .armor-price { text-align: right; font-weight: bold; }
+        .armor-image { 
+            width: 80px; 
+            height: 80px; 
+            object-fit: contain; 
+            margin-right: 10px; 
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+        }
+
+        .buff-shop { display: grid; gap: 12px; }
+
+        .buff-card {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #000;
+            border-radius: 12px;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .buff-card:hover:not(.owned):not(.locked) { transform: scale(1.02); }
+        .buff-card.owned { background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%); opacity: 0.7; }
+        .buff-card.locked { background: #ccc; cursor: not-allowed; }
+
+        .buff-info h3 { margin-bottom: 5px; }
+        .buff-stats { font-size: 0.85em; opacity: 0.9; }
+        .buff-price { text-align: right; font-weight: bold; }
+
+        .attack-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+            width: 100%;
+            transition: transform 0.1s;
+        }
+
+        .attack-btn:hover { transform: scale(1.05); }
+        .attack-btn:active { transform: scale(0.95); }
+
+        .damage-display {
+            position: fixed;
+            font-weight: bold;
+            font-size: 1.5em;
+            color: #ff0000;
+            pointer-events: none;
+            animation: damageFloat 0.8s ease-out forwards;
+            z-index: 3000;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .heal-display {
+            position: fixed;
+            font-weight: bold;
+            font-size: 1.5em;
+            color: #00ff00;
+            pointer-events: none;
+            animation: damageFloat 0.8s ease-out forwards;
+            z-index: 3000;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        @keyframes damageFloat {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-80px) scale(1.3); }
+        }
+
+        .floating-text {
+            position: absolute;
+            font-weight: bold;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            z-index: 20;
+            font-size: 1.2em;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-100px) scale(1.5); }
+        }
+
+        .location-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .loc-dot {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.65em;
+            font-weight: bold;
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .loc-dot.active {
+            background: white;
+            color: #333;
+            transform: scale(1.2);
+            box-shadow: 0 0 10px rgba(255,255,255,0.8);
+        }
+
+        .loc-dot.completed {
+            background: #38ef7d;
+            color: white;
+        }
+
+        .transition-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease;
+            color: white;
+            padding: 20px;
+        }
+
+        .transition-screen.active { opacity: 1; pointer-events: all; }
+        .transition-title { font-size: 2.5em; margin-bottom: 20px; animation: pulse 1s infinite; text-align: center; }
+        .transition-message { font-size: 1.2em; margin-bottom: 30px; text-align: center; max-width: 600px; }
+        .bonus-display {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            padding: 20px 40px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+
+        /* Settings Modal */
+        .settings-section {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+
+        .settings-section-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 8px;
+        }
+
+        .language-selector {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+
+        .lang-btn {
+            padding: 12px 30px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .lang-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .password-display {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #e0e0e0;
+            margin-top: 10px;
+        }
+
+        .password-text {
+            font-family: monospace;
+            font-size: 1.2em;
+            color: #333;
+            word-break: break-all;
+        }
+
+        .show-password-btn {
+            margin-top: 10px;
+            padding: 8px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        @media (max-width: 600px) {
+            .game-container { padding: 15px; border-radius: 15px; }
+            h1 { font-size: 1.3em; }
+            .coins-display { font-size: 1.4em; padding: 15px; }
+            .upgrades-grid { grid-template-columns: 1fr; }
+            .click-btn { font-size: 1.2em; padding: 18px 30px; }
+            .stat-item { min-width: 60px; font-size: 0.7em; }
+            .boss-stats { grid-template-columns: 1fr; }
+            .player-stats { flex-direction: column; gap: 15px; }
+            .btn-group { justify-content: center; }
+            .sword-image, .armor-image { width: 60px; height: 60px; }
+            .leaderboard-item { grid-template-columns: 40px 1fr; gap: 5px; }
+            .leaderboard-stat { display: none; }
+            .leaderboard-header { display: none; }
+        }
+
+        @media (max-width: 400px) {
+            .goal-container { height: 20px; }
+            .goal-text { font-size: 0.65em; }
+        }
+    </style>
+</head>
+<body class="location-1">
+
+    <!-- Экран авторизации -->
+    <div class="auth-screen" id="authScreen">
+        <div class="auth-container">
+            <div class="auth-title">⚔️ MEGA CLICKER RPG</div>
+            
+            <div class="auth-tabs">
+                <button class="auth-tab active" onclick="switchAuthTab('login')" id="tabLogin">🔐 Войти</button>
+                <button class="auth-tab" onclick="switchAuthTab('register')" id="tabRegister">📝 Регистрация</button>
+            </div>
+
+            <div class="error-message" id="authError"></div>
+            <div class="success-message" id="authSuccess"></div>
+
+            <!-- Форма входа -->
+            <div class="auth-form active" id="loginForm">
+                <div class="form-group">
+                    <label class="form-label" id="lblLoginUsername">Имя аккаунта</label>
+                    <input type="text" class="form-input" id="loginUsername" placeholder="Введите имя">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" id="lblLoginPassword">Пароль</label>
+                    <div class="form-input-wrapper">
+                        <input type="password" class="form-input" id="loginPassword" placeholder="Введите пароль">
+                        <button type="button" class="password-toggle" onclick="togglePassword('loginPassword', this)">👁️</button>
+                    </div>
+                </div>
+                <button class="auth-btn" onclick="login()" id="btnLogin">🔐 Войти в аккаунт</button>
+            </div>
+
+            <!-- Форма регистрации -->
+            <div class="auth-form" id="registerForm">
+                <div class="form-group">
+                    <label class="form-label" id="lblRegUsername">Имя аккаунта</label>
+                    <input type="text" class="form-input" id="regUsername" placeholder="Придумайте имя">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" id="lblRegPassword">Пароль</label>
+                    <div class="form-input-wrapper">
+                        <input type="password" class="form-input" id="regPassword" placeholder="Придумайте пароль" oninput="validatePassword()">
+                        <button type="button" class="password-toggle" onclick="togglePassword('regPassword', this)">👁️</button>
+                    </div>
+                    <div class="password-requirements" id="passwordRequirements">
+                        ✅ Минимум 8 символов<br>
+                        ✅ Только английские буквы (a-z, A-Z)<br>
+                        ✅ Можно использовать цифры
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" id="lblRegPasswordConfirm">Повторите пароль</label>
+                    <div class="form-input-wrapper">
+                        <input type="password" class="form-input" id="regPasswordConfirm" placeholder="Повторите пароль">
+                        <button type="button" class="password-toggle" onclick="togglePassword('regPasswordConfirm', this)">👁️</button>
+                    </div>
+                </div>
+                <button class="auth-btn" onclick="register()" id="btnRegister">📝 Создать аккаунт</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-effect" id="bgEffect"></div>
+
+    <div class="game-container" id="gameContainer">
+        <div class="location-indicator" id="locationIndicator"></div>
+        
+        <div class="header-top">
+            <div class="user-info" id="userInfo">👤 Игрок</div>
+            <div class="location-badge" id="locationBadge">📍 Локация 1</div>
+            <div class="btn-group">
+                <button class="action-btn" onclick="openSwords()" id="btnSwords">⚔️ Мечи</button>
+                <button class="action-btn armor-btn" onclick="openArmor()" id="btnArmor">🛡️ Броня</button>
+                <button class="action-btn buff-btn" onclick="openBuff()" id="btnBuff">⭐ Бафф</button>
+                <button class="action-btn boss-btn" onclick="openBosses()" id="btnBosses">👹 Боссы</button>
+                <button class="action-btn leaderboard-btn" onclick="openLeaderboard()" id="btnLeaderboard">🏆 Топ</button>
+                <button class="action-btn settings-btn" onclick="openSettings()" id="btnSettings">⚙️ Настройки</button>
+                <button class="action-btn logout-btn" onclick="logout()" id="btnLogout">🚪 Выход</button>
+            </div>
+        </div>
+
+        <div class="debuff-warning" id="debuffWarning">
+            ⚠️ ОБНАРУЖЕН АВТОКЛИКЕР! Все кнопки заблокированы на <span id="debuffTime">60</span> сек!
+        </div>
+
+        <div class="permanent-buff-info" id="permBuffInfo">
+            ⭐ Постоянный бафф: x<span id="permBuffMult">1</span> к монетам (куплено: <span id="permBuffCount">0</span>/10)
+        </div>
+        
+        <div class="prestige-info" id="prestigeInfo" style="display: none;">
+            ⭐ Престиж множитель: x<span id="prestigeMultiplier">1</span>
+        </div>
+
+        <div class="player-stats">
+            <div class="player-stat">
+                <div class="player-stat-value" id="playerHp">100</div>
+                <div class="player-stat-label">❤️ HP</div>
+            </div>
+            <div class="player-stat">
+                <div class="player-stat-value" id="playerMaxHp">100</div>
+                <div class="player-stat-label">📊 Макс HP</div>
+            </div>
+            <div class="player-stat">
+                <div class="player-stat-value" id="playerDefense">0</div>
+                <div class="player-stat-label">🛡️ Защита</div>
+            </div>
+        </div>
+        <div class="hp-bar-container">
+            <div class="hp-bar-fill" id="playerHpBar" style="width: 100%"></div>
+        </div>
+
+        <h1 id="gameTitle">💰 Coin Clicker RPG</h1>
+        
+        <div class="goal-container">
+            <div class="goal-bar" id="goalBar"></div>
+            <div class="goal-text" id="goalText">Цель: 10,000,000 💰</div>
+        </div>
+
+        <div class="coins-display">
+            <span id="coins">0</span>
+        </div>
+
+        <button class="click-btn" id="clickBtn" onclick="handleClick(event)">
+            🔥 КЛИК!
+        </button>
+
+        <div class="upgrades-grid">
+            <div class="upgrade-card" id="cardUpgrade1" onclick="buyUpgrade('multiplier')">
+                <div class="upgrade-title" id="upgrade1Title">🚀 Множитель x2</div>
+                <div class="upgrade-level"><span id="lblLevel">Уровень</span>: <span id="lvlMultiplier">1</span></div>
+                <div class="upgrade-cost"><span id="lblPrice">Цена</span>: <span id="costMultiplier">100</span></div>
+                <div class="upgrade-bonus" id="upgrade1Bonus">+100% к клику</div>
+            </div>
+
+            <div class="upgrade-card" id="cardUpgrade2" onclick="buyUpgrade('power')">
+                <div class="upgrade-title" id="upgrade2Title">💪 Сила клика</div>
+                <div class="upgrade-level"><span id="lblLevel2">Уровень</span>: <span id="lvlPower">1</span></div>
+                <div class="upgrade-cost"><span id="lblPrice2">Цена</span>: <span id="costPower">500</span></div>
+                <div class="upgrade-bonus" id="upgrade2Bonus">+5 к базе</div>
+            </div>
+
+            <div class="upgrade-card" id="cardUpgrade3" onclick="buyUpgrade('auto')">
+                <div class="upgrade-title" id="upgrade3Title">🤖 Авто-бот</div>
+                <div class="upgrade-level" id="autoStatus">Не куплен</div>
+                <div class="upgrade-cost"><span id="lblPrice3">Цена</span>: 10,000</div>
+                <div class="upgrade-bonus" id="upgrade3Bonus">+100 / сек</div>
+            </div>
+
+            <div class="upgrade-card" id="cardUpgrade4" onclick="buyUpgrade('autoUpgrade')">
+                <div class="upgrade-title" id="upgrade4Title">⚡ Апгрейд Бота</div>
+                <div class="upgrade-level"><span id="lblLevel4">Уровень</span>: <span id="lvlAuto">0</span></div>
+                <div class="upgrade-cost"><span id="lblPrice4">Цена</span>: <span id="costAuto">20000</span></div>
+                <div class="upgrade-bonus" id="upgrade4Bonus">+50 / сек</div>
+            </div>
+        </div>
+
+        <div class="stats-panel">
+            <div class="stat-item"><span id="lblPerClick">За клик</span>:<br><span id="statClick">1</span></div>
+            <div class="stat-item"><span id="lblPerSec">В секунду</span>:<br><span id="statAuto">0</span></div>
+            <div class="stat-item"><span id="lblPrestige">Престиж</span>:<br><span id="statPrestige">x1</span></div>
+            <div class="stat-item"><span id="lblSword">Меч</span>:<br><span id="statSword">Нет</span></div>
+        </div>
+    </div>
+
+    <!-- Модальное окно статистики -->
+    <div class="modal-overlay" id="statsModal" onclick="closeModal('statsModal')">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="modal-title" id="statsTitle">📊 Статистика игры</div>
+                <button class="modal-close" onclick="closeModal('statsModal')">×</button>
+            </div>
+            
+            <div class="stat-section">
+                <div class="stat-section-title" id="statsGeneralTitle">🎮 Общая статистика</div>
+                <div class="stat-row">
+                    <span class="stat-label" id="lblTotalClicks">Всего кликов:</span>
+                    <span class="stat-value" id="statTotalClicks">0</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label" id="lblTotalEarned">Всего заработано:</span>
+                    <span class="stat-value" id="statTotalEarned">0</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label" id="lblTotalSpent">Всего потрачено:</span>
+                    <span class="stat-value" id="statTotalSpent">0</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label" id="lblBossesKilled">Боссов убито:</span>
+                    <span class="stat-value" id="statBossesKilled">0</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label" id="lblCheatDetections">Нарушений античита:</span>
+                    <span class="stat-value" id="statCheatDetections">0</span>
+                </div>
+            </div>
+
+            <div class="stat-section">
+                <div class="stat-section-title" id="statsPurchasesTitle">🛒 Покупки</div>
+                <div class="stat-row">
+                    <span class="stat-label" id="lblMultBought">Множителей куплено:</span>
+                    <span class="stat-value" id="statMultBought">0</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label" id="lblPowerBought">Силы клика куплено:</span>
+                    <span class="stat-value" id="statPowerBought">0</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label" id="lblSwordsBought">Мечей куплено:</span>
+                    <span class="stat-value" id="statSwordsBought">0</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label" id="lblArmorBought">Брони куплено:</span>
+                    <span class="stat-value" id="statArmorBought">0</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label" id="lblPermBuffs">Постоянных баффов:</span>
+                    <span class="stat-value" id="statPermBuffs">0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно лидерборда -->
+    <div class="modal-overlay" id="leaderboardModal" onclick="closeModal('leaderboardModal')">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="modal-title" id="leaderboardTitle">🏆 Топ игроков</div>
+                <button class="modal-close" onclick="closeModal('leaderboardModal')">×</button>
+            </div>
+            
+            <div class="leaderboard-header">
+                <div>🏅</div>
+                <div id="lblPlayer">Игрок</div>
+                <div id="lblClicks">👆 Клики</div>
+                <div id="lblPrestiges">⭐ Престижи</div>
+            </div>
+            <div class="leaderboard-list" id="leaderboardList"></div>
+        </div>
+    </div>
+
+    <!-- Модальное окно настроек -->
+    <div class="modal-overlay" id="settingsModal" onclick="closeModal('settingsModal')">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="modal-title" id="settingsTitle">⚙️ Настройки</div>
+                <button class="modal-close" onclick="closeModal('settingsModal')">×</button>
+            </div>
+            
+            <div class="settings-section">
+                <div class="settings-section-title" id="settingsLanguageTitle">🌐 Язык / Language</div>
+                <div class="language-selector">
+                    <button class="lang-btn active" onclick="setLanguage('ru')" id="langRU">🇷🇺 Русский</button>
+                    <button class="lang-btn" onclick="setLanguage('en')" id="langEN">🇺🇸 English</button>
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-section-title" id="settingsAccountTitle">👤 Аккаунт / Account</div>
+                <div class="stat-row">
+                    <span class="stat-label" id="lblUsername">Имя:</span>
+                    <span class="stat-value" id="settingsUsername">-</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label" id="lblPassword">Пароль:</span>
+                    <span class="stat-value">********</span>
+                </div>
+                <button class="show-password-btn" onclick="togglePasswordDisplay()" id="btnShowPassword">👁️ Показать пароль</button>
+                <div class="password-display" id="passwordDisplay" style="display: none;">
+                    <div class="password-text" id="passwordText"></div>
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-section-title" id="settingsDataTitle">💾 Данные</div>
+                <div class="stat-row">
+                    <span class="stat-label" id="lblLastPlayed">Последняя игра:</span>
+                    <span class="stat-value" id="settingsLastPlayed">-</span>
+                </div>
+                <button class="show-password-btn" style="background: #ff416c;" onclick="clearData()" id="btnClearData">🗑️ Очистить данные</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно боссов -->
+    <div class="modal-overlay" id="bossModal" onclick="closeModal('bossModal')">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="modal-title" id="bossModalTitle">👹 Боссы Локации 1</div>
+                <button class="modal-close" onclick="closeModal('bossModal')">×</button>
+            </div>
+            <div class="boss-list" id="bossList"></div>
+        </div>
+    </div>
+
+    <!-- Модальное окно мечей -->
+    <div class="modal-overlay" id="swordModal" onclick="closeModal('swordModal')">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="modal-title" id="swordModalTitle">⚔️ Оружейная</div>
+                <button class="modal-close" onclick="closeModal('swordModal')">×</button>
+            </div>
+            <div class="sword-shop" id="swordShop"></div>
+        </div>
+    </div>
+
+    <!-- Модальное окно брони -->
+    <div class="modal-overlay" id="armorModal" onclick="closeModal('armorModal')">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="modal-title" id="armorModalTitle">🛡️ Кузница брони</div>
+                <button class="modal-close" onclick="closeModal('armorModal')">×</button>
+            </div>
+            <div class="armor-shop" id="armorShop"></div>
+        </div>
+    </div>
+
+    <!-- Модальное окно баффа -->
+    <div class="modal-overlay" id="buffModal" onclick="closeModal('buffModal')">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="modal-title" id="buffModalTitle">⭐ Постоянный бафф</div>
+                <button class="modal-close" onclick="closeModal('buffModal')">×</button>
+            </div>
+            <div class="buff-shop" id="buffShop"></div>
+        </div>
+    </div>
+
+    <!-- Модальное окно битвы -->
+    <div class="modal-overlay" id="battleModal">
+        <div class="modal-content" onclick="event.stopPropagation()" style="max-width: 550px;">
+            <div class="modal-header">
+                <div class="modal-title" id="battleBossName">Босс</div>
+                <button class="modal-close" onclick="endBattle(false)">×</button>
+            </div>
+            
+            <div style="text-align: center; margin-bottom: 20px;">
+                <div style="font-size: 5em; margin-bottom: 10px;" id="battleBossEmoji">👹</div>
+                <div style="font-size: 1.1em; color: #666;" id="battleBossLair">Логово</div>
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px; font-weight: bold;">
+                    <span>HP Босса</span>
+                    <span><span id="battleHp">1000</span>/<span id="battleMaxHp">1000</span></span>
+                </div>
+                <div class="boss-hp-bar">
+                    <div class="boss-hp-fill" id="battleHpBar" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px; font-weight: bold;">
+                    <span>Ваше HP</span>
+                    <span><span id="battlePlayerHp">100</span>/<span id="battlePlayerMaxHp">100</span></span>
+                </div>
+                <div class="hp-bar-container">
+                    <div class="hp-bar-fill" id="battlePlayerHpBar" style="width: 100%; background: linear-gradient(90deg, #00ff00, #0088ff);"></div>
+                </div>
+            </div>
+
+            <div class="boss-stats" style="margin-bottom: 15px;">
+                <div class="boss-stat">⚔️ <span id="lblSwordDmg">Урон меча</span>: <span id="battleSwordDmg">100</span></div>
+                <div class="boss-stat">💥 <span id="lblBossDmg">Урон босса</span>: <span id="battleBossDmg">10</span></div>
+                <div class="boss-stat">🛡️ <span id="lblDefense">Защита</span>: <span id="battleDefense">0</span></div>
+            </div>
+
+            <div class="boss-timer" id="battleTimer">
+                ⏱️ <span id="lblTime">Время</span>: <span id="battleTimeLeft">60</span> <span id="lblSec">сек</span> | ⚡ <span id="lblBossAttack">Атака босса</span>: <span id="bossAttackTimer">10</span> <span id="lblSec2">сек</span>
+            </div>
+
+            <button class="attack-btn" id="attackBossBtn" onclick="attackBoss(event)">
+                ⚔️ <span id="lblAttack">АТАКОВАТЬ</span>!
+            </button>
+
+            <div style="margin-top: 15px; font-size: 0.85em; color: #666;">
+                <span id="lblClickFast">Кликайте быстро! Босс атакует каждые 10 секунд!</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Экран перехода -->
+    <div class="transition-screen" id="transitionScreen">
+        <div class="transition-title" id="transitionTitle">🌟 Переход!</div>
+        <div class="bonus-display" id="bonusDisplay">
+            <span id="lblBonus">Бонус</span>: x<span id="newPrestigeMult">2</span>
+        </div>
+        <div class="transition-message" id="transitionMessage">
+            <span id="lblTransition">Вы достигли цели! Переходим в новую локацию...</span>
+        </div>
+    </div>
+
+    <script>
+        // ==================== ЛОКАЛИЗАЦИЯ ====================
+        let currentLanguage = 'ru';
+        
+        const translations = {
+            ru: {
+                // Auth
+                tabLogin: '🔐 Войти',
+                tabRegister: '📝 Регистрация',
+                lblLoginUsername: 'Имя аккаунта',
+                lblLoginPassword: 'Пароль',
+                btnLogin: '🔐 Войти в аккаунт',
+                lblRegUsername: 'Имя аккаунта',
+                lblRegPassword: 'Пароль',
+                lblRegPasswordConfirm: 'Повторите пароль',
+                btnRegister: '📝 Создать аккаунт',
+                
+                // Buttons
+                btnSwords: '⚔️ Мечи',
+                btnArmor: '🛡️ Броня',
+                btnBuff: '⭐ Бафф',
+                btnBosses: '👹 Боссы',
+                btnLeaderboard: '🏆 Топ',
+                btnSettings: '⚙️ Настройки',
+                btnLogout: '🚪 Выход',
+                
+                // Stats
+                statsTitle: '📊 Статистика игры',
+                statsGeneralTitle: '🎮 Общая статистика',
+                lblTotalClicks: 'Всего кликов:',
+                lblTotalEarned: 'Всего заработано:',
+                lblTotalSpent: 'Всего потрачено:',
+                lblBossesKilled: 'Боссов убито:',
+                lblCheatDetections: 'Нарушений античита:',
+                statsPurchasesTitle: '🛒 Покупки',
+                lblMultBought: 'Множителей куплено:',
+                lblPowerBought: 'Силы клика куплено:',
+                lblSwordsBought: 'Мечей куплено:',
+                lblArmorBought: 'Брони куплено:',
+                lblPermBuffs: 'Постоянных баффов:',
+                
+                // Leaderboard
+                leaderboardTitle: '🏆 Топ игроков',
+                lblPlayer: 'Игрок',
+                lblClicks: '👆 Клики',
+                lblPrestiges: '⭐ Престижи',
+                
+                // Settings
+                settingsTitle: '⚙️ Настройки',
+                settingsLanguageTitle: '🌐 Язык / Language',
+                settingsAccountTitle: '👤 Аккаунт / Account',
+                lblUsername: 'Имя:',
+                lblPassword: 'Пароль:',
+                btnShowPassword: '👁️ Показать пароль',
+                btnHidePassword: '🙈 Скрыть пароль',
+                settingsDataTitle: '💾 Данные',
+                lblLastPlayed: 'Последняя игра:',
+                btnClearData: '🗑️ Очистить данные',
+                
+                // Language buttons
+                langRU: '🇷🇺 Русский',
+                langEN: '🇺🇸 English',
+                
+                // Password requirements
+                passwordRequirements: '✅ Минимум 8 символов<br>✅ Только английские буквы (a-z, A-Z)<br>✅ Можно использовать цифры',
+                
+                // Error messages
+                errorFillFields: 'Заполните все поля!',
+                errorPasswordsMatch: 'Пароли не совпадают!',
+                errorPasswordLength: 'Пароль должен быть не менее 8 символов!',
+                errorPasswordChars: 'Пароль должен содержать только английские буквы и цифры!',
+                errorUserExists: 'Пользователь с таким именем уже существует!',
+                errorAccountCreated: 'Аккаунт создан! Теперь войдите.',
+                errorEnterCredentials: 'Введите имя и пароль!',
+                errorUserNotFound: 'Пользователь не найден!',
+                errorWrongPassword: 'Неверный пароль!',
+                confirmClearData: 'Вы уверены? Весь прогресс будет удалён!',
+                
+                // Game UI
+                gameTitle: '💰 Coin Clicker RPG',
+                clickBtn: '🔥 КЛИК!',
+                lblLevel: 'Уровень',
+                lblPrice: 'Цена',
+                upgrade1Title: '🚀 Множитель x2',
+                upgrade1Bonus: '+100% к клику',
+                upgrade2Title: '💪 Сила клика',
+                upgrade2Bonus: '+5 к базе',
+                upgrade3Title: '🤖 Авто-бот',
+                upgrade3Bonus: '+100 / сек',
+                autoStatusNotBought: 'Не куплен',
+                autoStatusActive: 'Активен ✅',
+                upgrade4Title: '⚡ Апгрейд Бота',
+                upgrade4Bonus: '+50 / сек',
+                lblPerClick: 'За клик',
+                lblPerSec: 'В секунду',
+                lblPrestige: 'Престиж',
+                lblSword: 'Меч',
+                statSwordNone: 'Нет',
+                
+                // Battle
+                lblSwordDmg: 'Урон меча',
+                lblBossDmg: 'Урон босса',
+                lblDefense: 'Защита',
+                lblTime: 'Время',
+                lblSec: 'сек',
+                lblBossAttack: 'Атака босса',
+                lblAttack: 'АТАКОВАТЬ',
+                lblClickFast: 'Кликайте быстро! Босс атакует каждые 10 секунд!',
+                
+                // Transition
+                lblBonus: 'Бонус',
+                lblTransition: 'Вы достигли цели! Переходим в новую локацию...',
+                transitionTitle: '🌟 Переход!',
+                victoryTitle: '🏆 ПОБЕДА!',
+                victoryMessage: 'Вы прошли все локации и убили всех боссов!',
+                
+                // Messages
+                needSword: 'Вам нужен',
+                forThisBoss: 'для этого босса!',
+                buyArmor: 'Купите броню чтобы выжить в бою!',
+                victory: '🎉 Победа! +',
+                coins: 'монет!',
+                died: '💀 Вы погибли! Попробуйте снова.',
+                
+                // Buff
+                buffTitle: '⭐ Постоянный бафф (x3)',
+                buffName: '⭐ Усилитель монет x3',
+                buffMultiplier: '🎁 Множитель:',
+                buffBought: '📊 Куплено:',
+                buffGlobal: '🌍 Действует на все престижи',
+                buffBoughtHere: '✓ Куплено в этой локации',
+                buffMax: '✓ Максимум',
+                
+                // Goal
+                goalText: 'Цель'
+            },
+            en: {
+                // Auth
+                tabLogin: '🔐 Login',
+                tabRegister: '📝 Register',
+                lblLoginUsername: 'Username',
+                lblLoginPassword: 'Password',
+                btnLogin: '🔐 Login to Account',
+                lblRegUsername: 'Username',
+                lblRegPassword: 'Password',
+                lblRegPasswordConfirm: 'Confirm Password',
+                btnRegister: '📝 Create Account',
+                
+                // Buttons
+                btnSwords: '⚔️ Swords',
+                btnArmor: '🛡️ Armor',
+                btnBuff: '⭐ Buff',
+                btnBosses: '👹 Bosses',
+                btnLeaderboard: '🏆 Top',
+                btnSettings: '⚙️ Settings',
+                btnLogout: '🚪 Logout',
+                
+                // Stats
+                statsTitle: '📊 Game Statistics',
+                statsGeneralTitle: '🎮 General Stats',
+                lblTotalClicks: 'Total Clicks:',
+                lblTotalEarned: 'Total Earned:',
+                lblTotalSpent: 'Total Spent:',
+                lblBossesKilled: 'Bosses Killed:',
+                lblCheatDetections: 'Cheat Detections:',
+                statsPurchasesTitle: '🛒 Purchases',
+                lblMultBought: 'Multipliers Bought:',
+                lblPowerBought: 'Click Power Bought:',
+                lblSwordsBought: 'Swords Bought:',
+                lblArmorBought: 'Armor Bought:',
+                lblPermBuffs: 'Permanent Buffs:',
+                
+                // Leaderboard
+                leaderboardTitle: '🏆 Top Players',
+                lblPlayer: 'Player',
+                lblClicks: '👆 Clicks',
+                lblPrestiges: '⭐ Prestiges',
+                
+                // Settings
+                settingsTitle: '⚙️ Settings',
+                settingsLanguageTitle: '🌐 Language',
+                settingsAccountTitle: '👤 Account',
+                lblUsername: 'Username:',
+                lblPassword: 'Password:',
+                btnShowPassword: '👁️ Show Password',
+                btnHidePassword: '🙈 Hide Password',
+                settingsDataTitle: '💾 Data',
+                lblLastPlayed: 'Last Played:',
+                btnClearData: '🗑️ Clear Data',
+                
+                // Language buttons
+                langRU: '🇷🇺 Русский',
+                langEN: '🇺🇸 English',
+                
+                // Password requirements
+                passwordRequirements: '✅ Minimum 8 characters<br>✅ English letters only (a-z, A-Z)<br>✅ Numbers allowed',
+                
+                // Error messages
+                errorFillFields: 'Fill all fields!',
+                errorPasswordsMatch: 'Passwords do not match!',
+                errorPasswordLength: 'Password must be at least 8 characters!',
+                errorPasswordChars: 'Password must contain only English letters and numbers!',
+                errorUserExists: 'User with this name already exists!',
+                errorAccountCreated: 'Account created! Now login.',
+                errorEnterCredentials: 'Enter username and password!',
+                errorUserNotFound: 'User not found!',
+                errorWrongPassword: 'Wrong password!',
+                confirmClearData: 'Are you sure? All progress will be deleted!',
+                
+                // Game UI
+                gameTitle: '💰 Coin Clicker RPG',
+                clickBtn: '🔥 CLICK!',
+                lblLevel: 'Level',
+                lblPrice: 'Price',
+                upgrade1Title: '🚀 Multiplier x2',
+                upgrade1Bonus: '+100% per click',
+                upgrade2Title: '💪 Click Power',
+                upgrade2Bonus: '+5 base',
+                upgrade3Title: '🤖 Auto-bot',
+                upgrade3Bonus: '+100 / sec',
+                autoStatusNotBought: 'Not bought',
+                autoStatusActive: 'Active ✅',
+                upgrade4Title: '⚡ Bot Upgrade',
+                upgrade4Bonus: '+50 / sec',
+                lblPerClick: 'Per click',
+                lblPerSec: 'Per second',
+                lblPrestige: 'Prestige',
+                lblSword: 'Sword',
+                statSwordNone: 'None',
+                
+                // Battle
+                lblSwordDmg: 'Sword damage',
+                lblBossDmg: 'Boss damage',
+                lblDefense: 'Defense',
+                lblTime: 'Time',
+                lblSec: 'sec',
+                lblBossAttack: 'Boss attack',
+                lblAttack: 'ATTACK',
+                lblClickFast: 'Click fast! Boss attacks every 10 seconds!',
+                
+                // Transition
+                lblBonus: 'Bonus',
+                lblTransition: 'You reached the goal! Moving to new location...',
+                transitionTitle: '🌟 Transition!',
+                victoryTitle: '🏆 VICTORY!',
+                victoryMessage: 'You completed all locations and defeated all bosses!',
+                
+                // Messages
+                needSword: 'You need',
+                forThisBoss: 'for this boss!',
+                buyArmor: 'Buy armor to survive in battle!',
+                victory: '🎉 Victory! +',
+                coins: 'coins!',
+                died: '💀 You died! Try again.',
+                
+                // Buff
+                buffTitle: '⭐ Permanent Buff (x3)',
+                buffName: '⭐ Coin Booster x3',
+                buffMultiplier: '🎁 Multiplier:',
+                buffBought: '📊 Bought:',
+                buffGlobal: '🌍 Works on all prestiges',
+                buffBoughtHere: '✓ Bought in this location',
+                buffMax: '✓ Maximum',
+                
+                // Goal
+                goalText: 'Goal'
+            }
+        };
+
+        // Локализованные данные для локаций, мечей, брони и боссов
+        const locationTranslations = {
+            ru: {
+                locations: {
+                    1: "Стартовый Город",
+                    2: "Зачарованный Лес",
+                    3: "Кристальные Горы",
+                    4: "Огненные Земли",
+                    5: "Глубокий Океан",
+                    6: "Звёздная Пустота",
+                    7: "Измерение Времени",
+                    8: "Алмазный Мир",
+                    9: "Радужное Царство",
+                    10: "Империя Бесконечности"
+                },
+                swords: {
+                    1: ["Деревянный меч", "Каменный меч", "Железный меч", "Стальной меч", "Легендарный меч"],
+                    2: ["Эльфийский клинок", "Лунный клинок", "Природный клинок", "Звёздный клинок", "Мифический клинок"]
+                },
+                armor: {
+                    1: ["Кожаная броня", "Кольчуга", "Пластинчатая броня", "Драконья броня", "Божественная броня"],
+                    2: ["Лесная броня", "Броня друида", "Природная броня", "Звёздная броня", "Мифическая броня"]
+                },
+                bosses: {
+                    1: [
+                        { name: "Гоблин-вор", lair: "🏚️ Старый сарай" },
+                        { name: "Разбойник", lair: "🏰 Заброшенная таверна" },
+                        { name: "Тёмный рыцарь", lair: "🏛️ Подземелье замка" },
+                        { name: "Дракон-хранитель", lair: "🏔️ Горная крепость" },
+                        { name: "Король теней", lair: "👁️ Тронный зал" }
+                    ],
+                    2: [
+                        { name: "Лесной тролль", lair: "🌳 Древнее дерево" },
+                        { name: "Ядовитый паук", lair: "🕸️ Паутина" },
+                        { name: "Древний энт", lair: "🌿 Священная роща" },
+                        { name: "Фея-искусительница", lair: "🌸 Цветочный сад" },
+                        { name: "Хранитель леса", lair: "🍄 Грибная поляна" }
+                    ]
+                }
+            },
+            en: {
+                locations: {
+                    1: "Starting City",
+                    2: "Enchanted Forest",
+                    3: "Crystal Mountains",
+                    4: "Fiery Lands",
+                    5: "Deep Ocean",
+                    6: "Star Void",
+                    7: "Time Dimension",
+                    8: "Diamond World",
+                    9: "Rainbow Kingdom",
+                    10: "Empire of Infinity"
+                },
+                swords: {
+                    1: ["Wooden Sword", "Stone Sword", "Iron Sword", "Steel Sword", "Legendary Sword"],
+                    2: ["Elven Blade", "Moon Blade", "Nature Blade", "Star Blade", "Mythical Blade"]
+                },
+                armor: {
+                    1: ["Leather Armor", "Chainmail", "Plate Armor", "Dragon Armor", "Divine Armor"],
+                    2: ["Forest Armor", "Druid Armor", "Nature Armor", "Star Armor", "Mythical Armor"]
+                },
+                bosses: {
+                    1: [
+                        { name: "Goblin Thief", lair: "🏚️ Old Barn" },
+                        { name: "Bandit", lair: "🏰 Abandoned Tavern" },
+                        { name: "Dark Knight", lair: "🏛️ Castle Dungeon" },
+                        { name: "Dragon Guardian", lair: "🏔️ Mountain Fortress" },
+                        { name: "Shadow King", lair: "👁️ Throne Room" }
+                    ],
+                    2: [
+                        { name: "Forest Troll", lair: "🌳 Ancient Tree" },
+                        { name: "Poison Spider", lair: "🕸️ Spider Web" },
+                        { name: "Ancient Ent", lair: "🌿 Sacred Grove" },
+                        { name: "Temptress Fairy", lair: "🌸 Flower Garden" },
+                        { name: "Forest Guardian", lair: "🍄 Mushroom Glade" }
+                    ]
+                }
+            }
+        };
+
+        function setLanguage(lang) {
+            currentLanguage = lang;
+            const t = translations[lang];
+            const loc = locationTranslations[lang];
+            
+            // Update all UI elements
+            document.getElementById('tabLogin').textContent = t.tabLogin;
+            document.getElementById('tabRegister').textContent = t.tabRegister;
+            document.getElementById('lblLoginUsername').textContent = t.lblLoginUsername;
+            document.getElementById('lblLoginPassword').textContent = t.lblLoginPassword;
+            document.getElementById('btnLogin').textContent = t.btnLogin;
+            document.getElementById('lblRegUsername').textContent = t.lblRegUsername;
+            document.getElementById('lblRegPassword').textContent = t.lblRegPassword;
+            document.getElementById('lblRegPasswordConfirm').textContent = t.lblRegPasswordConfirm;
+            document.getElementById('btnRegister').textContent = t.btnRegister;
+            document.getElementById('btnSwords').textContent = t.btnSwords;
+            document.getElementById('btnArmor').textContent = t.btnArmor;
+            document.getElementById('btnBuff').textContent = t.btnBuff;
+            document.getElementById('btnBosses').textContent = t.btnBosses;
+            document.getElementById('btnLeaderboard').textContent = t.btnLeaderboard;
+            document.getElementById('btnSettings').textContent = t.btnSettings;
+            document.getElementById('btnLogout').textContent = t.btnLogout;
+            document.getElementById('statsTitle').textContent = t.statsTitle;
+            document.getElementById('statsGeneralTitle').textContent = t.statsGeneralTitle;
+            document.getElementById('lblTotalClicks').textContent = t.lblTotalClicks;
+            document.getElementById('lblTotalEarned').textContent = t.lblTotalEarned;
+            document.getElementById('lblTotalSpent').textContent = t.lblTotalSpent;
+            document.getElementById('lblBossesKilled').textContent = t.lblBossesKilled;
+            document.getElementById('lblCheatDetections').textContent = t.lblCheatDetections;
+            document.getElementById('statsPurchasesTitle').textContent = t.statsPurchasesTitle;
+            document.getElementById('lblMultBought').textContent = t.lblMultBought;
+            document.getElementById('lblPowerBought').textContent = t.lblPowerBought;
+            document.getElementById('lblSwordsBought').textContent = t.lblSwordsBought;
+            document.getElementById('lblArmorBought').textContent = t.lblArmorBought;
+            document.getElementById('lblPermBuffs').textContent = t.lblPermBuffs;
+            document.getElementById('leaderboardTitle').textContent = t.leaderboardTitle;
+            document.getElementById('lblPlayer').textContent = t.lblPlayer;
+            document.getElementById('lblClicks').textContent = t.lblClicks;
+            document.getElementById('lblPrestiges').textContent = t.lblPrestiges;
+            document.getElementById('settingsTitle').textContent = t.settingsTitle;
+            document.getElementById('settingsLanguageTitle').textContent = t.settingsLanguageTitle;
+            document.getElementById('settingsAccountTitle').textContent = t.settingsAccountTitle;
+            document.getElementById('lblUsername').textContent = t.lblUsername;
+            document.getElementById('lblPassword').textContent = t.lblPassword;
+            document.getElementById('btnShowPassword').textContent = t.btnShowPassword;
+            document.getElementById('settingsDataTitle').textContent = t.settingsDataTitle;
+            document.getElementById('lblLastPlayed').textContent = t.lblLastPlayed;
+            document.getElementById('btnClearData').textContent = t.btnClearData;
+            document.getElementById('langRU').textContent = t.langRU;
+            document.getElementById('langEN').textContent = t.langEN;
+            document.getElementById('passwordRequirements').innerHTML = t.passwordRequirements;
+            
+            // Game UI
+            document.getElementById('gameTitle').textContent = t.gameTitle;
+            document.getElementById('clickBtn').textContent = t.clickBtn;
+            document.getElementById('lblLevel').textContent = t.lblLevel;
+            document.getElementById('lblLevel2').textContent = t.lblLevel;
+            document.getElementById('lblLevel4').textContent = t.lblLevel;
+            document.getElementById('lblPrice').textContent = t.lblPrice;
+            document.getElementById('lblPrice2').textContent = t.lblPrice;
+            document.getElementById('lblPrice3').textContent = t.lblPrice;
+            document.getElementById('lblPrice4').textContent = t.lblPrice;
+            document.getElementById('upgrade1Title').textContent = t.upgrade1Title;
+            document.getElementById('upgrade1Bonus').textContent = t.upgrade1Bonus;
+            document.getElementById('upgrade2Title').textContent = t.upgrade2Title;
+            document.getElementById('upgrade2Bonus').textContent = t.upgrade2Bonus;
+            document.getElementById('upgrade3Title').textContent = t.upgrade3Title;
+            document.getElementById('upgrade3Bonus').textContent = t.upgrade3Bonus;
+            document.getElementById('upgrade4Title').textContent = t.upgrade4Title;
+            document.getElementById('upgrade4Bonus').textContent = t.upgrade4Bonus;
+            document.getElementById('lblPerClick').textContent = t.lblPerClick;
+            document.getElementById('lblPerSec').textContent = t.lblPerSec;
+            document.getElementById('lblPrestige').textContent = t.lblPrestige;
+            document.getElementById('lblSword').textContent = t.lblSword;
+            
+            // Battle
+            document.getElementById('lblSwordDmg').textContent = t.lblSwordDmg;
+            document.getElementById('lblBossDmg').textContent = t.lblBossDmg;
+            document.getElementById('lblDefense').textContent = t.lblDefense;
+            document.getElementById('lblTime').textContent = t.lblTime;
+            document.getElementById('lblSec').textContent = t.lblSec;
+            document.getElementById('lblSec2').textContent = t.lblSec;
+            document.getElementById('lblBossAttack').textContent = t.lblBossAttack;
+            document.getElementById('lblAttack').textContent = t.lblAttack;
+            document.getElementById('lblClickFast').textContent = t.lblClickFast;
+            
+            // Transition
+            document.getElementById('lblBonus').textContent = t.lblBonus;
+            document.getElementById('lblTransition').textContent = t.lblTransition;
+            document.getElementById('transitionTitle').textContent = t.transitionTitle;
+            
+            // Update language buttons
+            document.getElementById('langRU').classList.toggle('active', lang === 'ru');
+            document.getElementById('langEN').classList.toggle('active', lang === 'en');
+            
+            // Update location badge if game is loaded
+            if (currentLocation) {
+                updateLocationBadge();
+            }
+            
+            // Update auto status if exists
+            const autoStatus = document.getElementById('autoStatus');
+            if (autoStatus && hasAutoClicker) {
+                autoStatus.textContent = t.autoStatusActive;
+            } else if (autoStatus) {
+                autoStatus.textContent = t.autoStatusNotBought;
+            }
+            
+            // Update sword display
+            if (currentSword) {
+                document.getElementById('statSword').textContent = currentSword.name.substring(0, 10);
+            } else {
+                document.getElementById('statSword').textContent = t.statSwordNone;
+            }
+            
+            localStorage.setItem('megaClickerLanguage', lang);
+        }
+
+        function updateLocationBadge() {
+            const loc = locationTranslations[currentLanguage];
+            const locName = loc.locations[currentLocation] || `Location ${currentLocation}`;
+            document.getElementById('locationBadge').textContent = `📍 ${locName}`;
+        }
+
+        function getSwordName(location, index) {
+            const loc = locationTranslations[currentLanguage];
+            const swords = loc.swords[location];
+            return swords ? swords[index] : `Sword ${index + 1}`;
+        }
+
+        function getArmorName(location, index) {
+            const loc = locationTranslations[currentLanguage];
+            const armor = loc.armor[location];
+            return armor ? armor[index] : `Armor ${index + 1}`;
+        }
+
+        function getBossData(location, index) {
+            const loc = locationTranslations[currentLanguage];
+            const bosses = loc.bosses[location];
+            return bosses ? bosses[index] : { name: `Boss ${index + 1}`, lair: `Lair ${index + 1}` };
+        }
+
+        // ==================== ПОКАЗАТЬ/СКРЫТЬ ПАРОЛЬ ====================
+        function togglePassword(inputId, btn) {
+            const input = document.getElementById(inputId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                btn.textContent = '🙈';
+            } else {
+                input.type = 'password';
+                btn.textContent = '👁️';
+            }
+        }
+
+        // ==================== ВАЛИДАЦИЯ ПАРОЛЯ ====================
+        function validatePassword() {
+            const password = document.getElementById('regPassword').value;
+            const requirements = document.getElementById('passwordRequirements');
+            const t = translations[currentLanguage];
+            
+            const isValidLength = password.length >= 8;
+            const isValidChars = /^[a-zA-Z0-9]+$/.test(password);
+            
+            if (password.length === 0) {
+                requirements.innerHTML = t.passwordRequirements;
+                requirements.style.color = '#666';
+            } else if (!isValidLength) {
+                requirements.innerHTML = '❌ ' + t.errorPasswordLength;
+                requirements.style.color = '#ff416c';
+            } else if (!isValidChars) {
+                requirements.innerHTML = '❌ ' + t.errorPasswordChars;
+                requirements.style.color = '#ff416c';
+            } else {
+                requirements.innerHTML = '✅ ' + t.passwordRequirements;
+                requirements.style.color = '#56ab2f';
+            }
+            
+            return isValidLength && isValidChars;
+        }
+
+        // ==================== API / АВТОРИЗАЦИЯ ====================
+        const TOKEN_KEY = 'megaClickerToken';
+        const USERNAME_KEY = 'megaClickerCurrentUser';
+
+        function getToken() {
+            return localStorage.getItem(TOKEN_KEY);
+        }
+
+        function getCurrentUser() {
+            return localStorage.getItem(USERNAME_KEY);
+        }
+
+        function setSession(token, username) {
+            if (token) {
+                localStorage.setItem(TOKEN_KEY, token);
+                localStorage.setItem(USERNAME_KEY, username);
+            } else {
+                localStorage.removeItem(TOKEN_KEY);
+                localStorage.removeItem(USERNAME_KEY);
+            }
+        }
+
+        async function apiCall(method, path, body) {
+            const headers = { 'Content-Type': 'application/json' };
+            const token = getToken();
+            if (token) headers['Authorization'] = 'Bearer ' + token;
+            const opts = { method, headers };
+            if (body !== undefined) opts.body = JSON.stringify(body);
+            const res = await fetch(path, opts);
+            const json = await res.json();
+            return { ok: res.ok, status: res.status, data: json };
+        }
+
+        function switchAuthTab(tab) {
+            const tabs = document.querySelectorAll('.auth-tab');
+            const forms = document.querySelectorAll('.auth-form');
+
+            tabs.forEach(t => t.classList.remove('active'));
+            forms.forEach(f => f.classList.remove('active'));
+
+            if (tab === 'login') {
+                tabs[0].classList.add('active');
+                document.getElementById('loginForm').classList.add('active');
+            } else {
+                tabs[1].classList.add('active');
+                document.getElementById('registerForm').classList.add('active');
+            }
+
+            hideAuthMessages();
+        }
+
+        function showAuthError(msg) {
+            const errorDiv = document.getElementById('authError');
+            errorDiv.textContent = msg;
+            errorDiv.style.display = 'block';
+            setTimeout(() => errorDiv.style.display = 'none', 3000);
+        }
+
+        function showAuthSuccess(msg) {
+            const successDiv = document.getElementById('authSuccess');
+            successDiv.textContent = msg;
+            successDiv.style.display = 'block';
+            setTimeout(() => successDiv.style.display = 'none', 3000);
+        }
+
+        function hideAuthMessages() {
+            document.getElementById('authError').style.display = 'none';
+            document.getElementById('authSuccess').style.display = 'none';
+        }
+
+        async function register() {
+            const username = document.getElementById('regUsername').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const passwordConfirm = document.getElementById('regPasswordConfirm').value;
+            const t = translations[currentLanguage];
+
+            if (!username || !password) { showAuthError(t.errorFillFields); return; }
+            if (password !== passwordConfirm) { showAuthError(t.errorPasswordsMatch); return; }
+            if (password.length < 8) { showAuthError(t.errorPasswordLength); return; }
+            if (!/^[a-zA-Z0-9]+$/.test(password)) { showAuthError(t.errorPasswordChars); return; }
+
+            const btn = document.getElementById('btnRegister');
+            btn.disabled = true;
+            const res = await apiCall('POST', '/api/register', { username, password });
+            btn.disabled = false;
+
+            if (!res.ok) {
+                showAuthError(res.data.error || t.errorUserExists);
+                return;
+            }
+            showAuthSuccess(t.errorAccountCreated);
+            setTimeout(() => {
+                switchAuthTab('login');
+                document.getElementById('loginUsername').value = username;
+            }, 1500);
+        }
+
+        async function login() {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const t = translations[currentLanguage];
+
+            if (!username || !password) { showAuthError(t.errorEnterCredentials); return; }
+
+            const btn = document.getElementById('btnLogin');
+            btn.disabled = true;
+            const res = await apiCall('POST', '/api/login', { username, password });
+            btn.disabled = false;
+
+            if (!res.ok) {
+                const msg = res.status === 404 ? t.errorUserNotFound
+                          : res.status === 401 ? t.errorWrongPassword
+                          : (res.data.error || 'Ошибка');
+                showAuthError(msg);
+                return;
+            }
+            setSession(res.data.token, res.data.username);
+            await loadGame();
+        }
+
+        async function logout() {
+            await saveGame();
+            await apiCall('POST', '/api/logout');
+            setSession(null, null);
+            location.reload();
+        }
+
+        // ==================== СОХРАНЕНИЕ/ЗАГРУЗКА ====================
+        async function saveGame() {
+            if (!getToken()) return;
+            const gameData = {
+                coins,
+                currentLocation,
+                prestigeMultiplier,
+                hasTransitioned,
+                transitionReady,
+                permanentBuffMultiplier,
+                permanentBuffCount,
+                permBuffBoughtInLocation,
+                totalClicks,
+                totalEarned,
+                totalSpent,
+                bossesKilled,
+                swordsBought,
+                armorBought,
+                cheatDetections,
+                playerHp,
+                playerMaxHp,
+                playerDefense,
+                currentGoal,
+                clickMultiplier,
+                baseClickPower,
+                autoClickPower,
+                hasAutoClicker,
+                lvlMultiplier,
+                costMultiplier,
+                lvlPower,
+                costPower,
+                lvlAuto,
+                costAutoUpgrade,
+                currentSword,
+                currentArmor,
+                ownedSwords,
+                ownedArmor,
+                defeatedBosses,
+                debuffActive,
+                debuffTimeLeft,
+            };
+            await apiCall('POST', '/api/game', gameData);
+        }
+
+        async function loadGame() {
+            if (!getToken()) return;
+
+            const res = await apiCall('GET', '/api/game');
+            if (!res.ok) { setSession(null, null); location.reload(); return; }
+
+            const data = res.data;
+            coins = data.coins || 0;
+            currentLocation = data.currentLocation || 1;
+            prestigeMultiplier = data.prestigeMultiplier || 1;
+            hasTransitioned = data.hasTransitioned || false;
+            transitionReady = data.transitionReady || false;
+            permanentBuffMultiplier = data.permanentBuffMultiplier || 1;
+            permanentBuffCount = data.permanentBuffCount || 0;
+            permBuffBoughtInLocation = data.permBuffBoughtInLocation || false;
+            totalClicks = data.totalClicks || 0;
+            totalEarned = data.totalEarned || 0;
+            totalSpent = data.totalSpent || 0;
+            bossesKilled = data.bossesKilled || 0;
+            swordsBought = data.swordsBought || 0;
+            armorBought = data.armorBought || 0;
+            cheatDetections = data.cheatDetections || 0;
+            playerHp = data.playerHp || 100;
+            playerMaxHp = data.playerMaxHp || 100;
+            playerDefense = data.playerDefense || 0;
+            currentGoal = data.currentGoal || 10000000;
+            clickMultiplier = data.clickMultiplier || 1;
+            baseClickPower = data.baseClickPower || 1;
+            autoClickPower = data.autoClickPower || 0;
+            hasAutoClicker = data.hasAutoClicker || false;
+            lvlMultiplier = data.lvlMultiplier || 1;
+            costMultiplier = data.costMultiplier || 100;
+            lvlPower = data.lvlPower || 1;
+            costPower = data.costPower || 500;
+            lvlAuto = data.lvlAuto || 0;
+            costAutoUpgrade = data.costAutoUpgrade || 20000;
+            currentSword = data.currentSword || null;
+            currentArmor = data.currentArmor || null;
+            ownedSwords = data.ownedSwords || [];
+            ownedArmor = data.ownedArmor || [];
+            defeatedBosses = data.defeatedBosses || [];
+            debuffActive = data.debuffActive || false;
+            debuffTimeLeft = data.debuffTimeLeft || 0;
+
+            document.getElementById('authScreen').style.display = 'none';
+            document.getElementById('gameContainer').classList.add('active');
+            document.getElementById('userInfo').textContent = '👤 ' + getCurrentUser();
+
+            document.body.className = 'location-' + currentLocation;
+            createParticles();
+
+            updateUI();
+
+            setInterval(saveGame, 30000);
+        }
+        
+        // ==================== НАСТРОЙКИ ====================
+        async function openSettings() {
+            const username = getCurrentUser();
+            document.getElementById('settingsUsername').textContent = username;
+            document.getElementById('passwordText').textContent = '••••••••';
+
+            const res = await apiCall('GET', '/api/settings');
+            if (res.ok && res.data.lastPlayed) {
+                document.getElementById('settingsLastPlayed').textContent = new Date(res.data.lastPlayed).toLocaleString();
+            }
+
+            document.getElementById('passwordDisplay').style.display = 'none';
+            document.getElementById('btnShowPassword').textContent = translations[currentLanguage].btnShowPassword;
+
+            document.getElementById('settingsModal').classList.add('active');
+        }
+        
+        function togglePasswordDisplay() {
+            const display = document.getElementById('passwordDisplay');
+            const btn = document.getElementById('btnShowPassword');
+            
+            if (display.style.display === 'none') {
+                display.style.display = 'block';
+                btn.textContent = translations[currentLanguage].btnHidePassword;
+            } else {
+                display.style.display = 'none';
+                btn.textContent = translations[currentLanguage].btnShowPassword;
+            }
+        }
+        
+        async function clearData() {
+            if (confirm(translations[currentLanguage].confirmClearData)) {
+                await apiCall('DELETE', '/api/account');
+                setSession(null, null);
+                location.reload();
+            }
+        }
+        
+        // ==================== ЛИДЕРБОРД ====================
+        async function openLeaderboard() {
+            document.getElementById('leaderboardModal').classList.add('active');
+            const list = document.getElementById('leaderboardList');
+            list.innerHTML = '<div style="text-align:center;padding:20px">⏳ Загрузка...</div>';
+
+            const res = await apiCall('GET', '/api/leaderboard');
+            if (!res.ok) { list.innerHTML = '<div style="text-align:center;padding:20px">Ошибка загрузки</div>'; return; }
+
+            const top10 = res.data;
+            list.innerHTML = '';
+            top10.forEach((player, index) => {
+                const item = document.createElement('div');
+                item.className = 'leaderboard-item' + (player.isCurrent ? ' current-user' : '');
+                const medals = ['🥇', '🥈', '🥉'];
+                const medal = index < 3 ? medals[index] : '#' + (index + 1);
+                item.innerHTML = `
+                    <div class="leaderboard-rank">${medal}</div>
+                    <div class="leaderboard-name">${player.name} ${player.isCurrent ? '(Вы)' : ''}</div>
+                    <div class="leaderboard-stat">👆 ${formatNumber(player.clicks)}</div>
+                    <div class="leaderboard-stat">⭐ ${Math.floor(player.prestiges)}</div>
+                `;
+                list.appendChild(item);
+            });
+        }
+        
+        // ==================== ИГРОВЫЕ ПЕРЕМЕННЫЕ ====================
+        let coins = 0;
+        let currentLocation = 1;
+        const maxLocations = 10;
+        let prestigeMultiplier = 1;
+        let hasTransitioned = false;
+        let transitionReady = false;
+        
+        let permanentBuffMultiplier = 1;
+        let permanentBuffCount = 0;
+        const maxPermanentBuffs = 10;
+        let permBuffBoughtInLocation = false;
+        
+        let totalClicks = 0;
+        let totalEarned = 0;
+        let totalSpent = 0;
+        let bossesKilled = 0;
+        let swordsBought = 0;
+        let armorBought = 0;
+        let cheatDetections = 0;
+        
+        let basePlayerHp = 100;
+        let playerHp = 100;
+        let playerMaxHp = 100;
+        let playerDefense = 0;
+        
+        const baseGoal = 10000000;
+        let currentGoal = baseGoal;
+        
+        let baseClickPower = 1;
+        let clickMultiplier = 1;
+        
+        let autoClickPower = 0;
+        let hasAutoClicker = false;
+
+        let lvlMultiplier = 1;
+        let costMultiplier = 100;
+        let lvlPower = 1;
+        let costPower = 500;
+        let lvlAuto = 0;
+        let costAutoUpgrade = 20000;
+        const costAutoClickerStart = 10000;
+        let permBuffCost = 1000000;
+
+        let currentSword = null;
+        let currentArmor = null;
+        let ownedSwords = [];
+        let ownedArmor = [];
+        let currentBossIndex = 0;
+        let bossBattleActive = false;
+        let bossTimer = null;
+        let bossAttackTimer = null;
+        let bossTimeLeft = 0;
+        let bossAttackTimeLeft = 10;
+        let currentBossHp = 0;
+        let maxBossHp = 0;
+        let currentBossDamage = 0;
+        let defeatedBosses = [];
+
+        let clickTimes = [];
+        let debuffActive = false;
+        let debuffTimeLeft = 0;
+        let debuffTimer = null;
+
+        const bossImages = ['https://example.com/boss1.jpg', 'https://example.com/boss2.jpg', 'https://example.com/boss3.jpg', 'https://example.com/boss4.jpg', 'https://example.com/boss5.jpg'];
+        const swordImages = ['https://example.com/sword1.jpg', 'https://example.com/sword2.jpg', 'https://example.com/sword3.jpg', 'https://example.com/sword4.jpg', 'https://example.com/sword5.jpg'];
+        const armorImages = ['https://example.com/armor1.jpg', 'https://example.com/armor2.jpg', 'https://example.com/armor3.jpg', 'https://example.com/armor4.jpg', 'https://example.com/armor5.jpg'];
+
+        // Данные локаций с базовыми значениями
+        const locationData = {
+            1: {
+                bosses: [
+                    { hp: 10000, damage: 10, time: 60, emoji: "👺" },
+                    { hp: 100000, damage: 100, time: 120, emoji: "🥷" },
+                    { hp: 1000000, damage: 1000, time: 180, emoji: "🗡️" },
+                    { hp: 10000000, damage: 10000, time: 240, emoji: "🐉" },
+                    { hp: 100000000, damage: 100000, time: 300, emoji: "👑" }
+                ],
+                swords: [
+                    { damage: 100, price: 1000 },
+                    { damage: 1000, price: 5000 },
+                    { damage: 10000, price: 10000 },
+                    { damage: 100000, price: 50000 },
+                    { damage: 1000000, price: 100000 }
+                ],
+                armor: [
+                    { hp: 100, price: 1000 },
+                    { hp: 1000, price: 5000 },
+                    { hp: 10000, price: 10000 },
+                    { hp: 100000, price: 50000 },
+                    { hp: 1000000, price: 100000 }
+                ]
+            },
+            2: {
+                bosses: [
+                    { hp: 10000, damage: 10, time: 60, emoji: "🧌" },
+                    { hp: 100000, damage: 100, time: 120, emoji: "🕷️" },
+                    { hp: 1000000, damage: 1000, time: 180, emoji: "🌲" },
+                    { hp: 10000000, damage: 10000, time: 240, emoji: "🧚" },
+                    { hp: 100000000, damage: 100000, time: 300, emoji: "🦌" }
+                ],
+                swords: [
+                    { damage: 100, price: 1000 },
+                    { damage: 1000, price: 5000 },
+                    { damage: 10000, price: 10000 },
+                    { damage: 100000, price: 50000 },
+                    { damage: 1000000, price: 100000 }
+                ],
+                armor: [
+                    { hp: 100, price: 1000 },
+                    { hp: 1000, price: 5000 },
+                    { hp: 10000, price: 10000 },
+                    { hp: 100000, price: 50000 },
+                    { hp: 1000000, price: 100000 }
+                ]
+            }
+        };
+
+        for (let i = 3; i <= 10; i++) {
+            locationData[i] = {
+                bosses: Array.from({length: 5}, (_, j) => ({
+                    hp: Math.pow(10, j + 4),
+                    damage: Math.pow(10, j + 1),
+                    time: 60 * (j + 1),
+                    emoji: ["👹", "👺", "👻", "", "👑"][j]
+                })),
+                swords: Array.from({length: 5}, (_, j) => ({
+                    damage: Math.pow(10, j + 2),
+                    price: [1000, 5000, 10000, 50000, 100000][j]
+                })),
+                armor: Array.from({length: 5}, (_, j) => ({
+                    hp: Math.pow(10, j + 2),
+                    price: [1000, 5000, 10000, 50000, 100000][j]
+                }))
+            };
+        }
+
+        function createParticles() {
+            const container = document.getElementById('bgEffect');
+            container.innerHTML = '';
+            const particleCount = window.innerWidth < 600 ? 15 : 30;
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 20 + 's';
+                particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+                container.appendChild(particle);
+            }
+        }
+
+        function getLocationGoal(loc) {
+            return baseGoal * Math.pow(100, loc - 1);
+        }
+
+        function formatNumber(num) {
+            if (num >= 1e18) return (num / 1e18).toFixed(2) + 'E';
+            if (num >= 1e15) return (num / 1e15).toFixed(2) + 'Q';
+            if (num >= 1e12) return (num / 1e12).toFixed(2) + 'T';
+            if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
+            if (num >= 1e6) return (num / 1e6).toFixed(2) + 'M';
+            if (num >= 1e3) return (num / 1e3).toFixed(2) + 'K';
+            return Math.floor(num).toLocaleString();
+        }
+
+        function updateLocationIndicator() {
+            const container = document.getElementById('locationIndicator');
+            container.innerHTML = '';
+            for (let i = 1; i <= maxLocations; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'loc-dot';
+                dot.textContent = i;
+                if (i === currentLocation) dot.classList.add('active');
+                else if (i < currentLocation) dot.classList.add('completed');
+                container.appendChild(dot);
+            }
+        }
+
+        function updatePlayerStats() {
+            document.getElementById('playerHp').textContent = formatNumber(playerHp);
+            document.getElementById('playerMaxHp').textContent = formatNumber(playerMaxHp);
+            document.getElementById('playerDefense').textContent = formatNumber(playerDefense);
+            const hpPercent = (playerHp / playerMaxHp) * 100;
+            document.getElementById('playerHpBar').style.width = hpPercent + '%';
+        }
+
+        function updateUI() {
+            document.getElementById('coins').textContent = formatNumber(coins);
+            const totalClickPower = Math.floor(baseClickPower * clickMultiplier * prestigeMultiplier * permanentBuffMultiplier);
+            const totalAutoPower = Math.floor(autoClickPower * prestigeMultiplier * permanentBuffMultiplier);
+            
+            document.getElementById('statClick').textContent = formatNumber(totalClickPower);
+            document.getElementById('statAuto').textContent = formatNumber(totalAutoPower);
+            document.getElementById('statPrestige').textContent = 'x' + formatNumber(prestigeMultiplier);
+            
+            const t = translations[currentLanguage];
+            if (currentSword) {
+                document.getElementById('statSword').textContent = currentSword.name.substring(0, 10);
+            } else {
+                document.getElementById('statSword').textContent = t.statSwordNone;
+            }
+
+            const progress = Math.min((coins / currentGoal) * 100, 100);
+            document.getElementById('goalBar').style.width = progress + '%';
+            document.getElementById('goalText').textContent = `${t.goalText}: ${formatNumber(currentGoal)} 💰`;
+            
+            updateLocationBadge();
+            
+            if (prestigeMultiplier > 1) {
+                document.getElementById('prestigeInfo').style.display = 'block';
+                document.getElementById('prestigeMultiplier').textContent = formatNumber(prestigeMultiplier);
+            }
+
+            if (permanentBuffCount > 0) {
+                document.getElementById('permBuffInfo').style.display = 'block';
+                document.getElementById('permBuffMult').textContent = formatNumber(permanentBuffMultiplier);
+                document.getElementById('permBuffCount').textContent = permanentBuffCount;
+            }
+
+            updatePlayerStats();
+
+            updateCard('cardUpgrade1', costMultiplier, coins);
+            document.getElementById('lvlMultiplier').textContent = lvlMultiplier;
+            document.getElementById('costMultiplier').textContent = formatNumber(costMultiplier);
+
+            updateCard('cardUpgrade2', costPower, coins);
+            document.getElementById('lvlPower').textContent = lvlPower;
+            document.getElementById('costPower').textContent = formatNumber(costPower);
+
+            const cardAuto = document.getElementById('cardUpgrade3');
+            if (hasAutoClicker) {
+                cardAuto.classList.add('disabled');
+                document.getElementById('autoStatus').textContent = t.autoStatusActive;
+            } else {
+                updateCard('cardUpgrade3', costAutoClickerStart, coins);
+                document.getElementById('autoStatus').textContent = t.autoStatusNotBought;
+            }
+
+            const cardAutoUpg = document.getElementById('cardUpgrade4');
+            if (!hasAutoClicker) {
+                cardAutoUpg.classList.add('disabled');
+            } else {
+                updateCard('cardUpgrade4', costAutoUpgrade, coins);
+                document.getElementById('lvlAuto').textContent = lvlAuto;
+                document.getElementById('costAuto').textContent = formatNumber(costAutoUpgrade);
+            }
+
+            const clickBtn = document.getElementById('clickBtn');
+            const debuffWarning = document.getElementById('debuffWarning');
+            if (debuffActive) {
+                clickBtn.classList.add('debuffed');
+                clickBtn.disabled = true;
+                debuffWarning.style.display = 'block';
+                document.getElementById('debuffTime').textContent = debuffTimeLeft;
+                document.querySelectorAll('.upgrade-card, .sword-card, .armor-card, .action-btn:not(.logout-btn):not(.settings-btn):not(.leaderboard-btn)').forEach(el => {
+                    el.style.pointerEvents = 'none';
+                    el.style.opacity = '0.4';
+                });
+            } else {
+                clickBtn.classList.remove('debuffed');
+                clickBtn.disabled = false;
+                debuffWarning.style.display = 'none';
+                document.querySelectorAll('.upgrade-card, .sword-card, .armor-card, .action-btn:not(.logout-btn):not(.settings-btn):not(.leaderboard-btn)').forEach(el => {
+                    el.style.pointerEvents = '';
+                    el.style.opacity = '';
+                });
+            }
+
+            updateLocationIndicator();
+            checkLocationComplete();
+        }
+
+        function updateCard(id, cost, currentCoins) {
+            const card = document.getElementById(id);
+            if (currentCoins >= cost) card.classList.remove('disabled');
+            else card.classList.add('disabled');
+        }
+
+        function checkClickSpeed() {
+            const now = Date.now();
+            clickTimes.push(now);
+            
+            if (clickTimes.length > 10) {
+                clickTimes.shift();
+            }
+            
+            if (clickTimes.length >= 5) {
+                const timeSpan = now - clickTimes[0];
+                if (timeSpan < 100) {
+                    activateDebuff();
+                    clickTimes = [];
+                }
+            }
+        }
+
+        function activateDebuff() {
+            if (debuffActive) {
+                debuffTimeLeft += 60;
+            } else {
+                debuffActive = true;
+                debuffTimeLeft = 60;
+                cheatDetections++;
+                
+                if (debuffTimer) clearInterval(debuffTimer);
+                debuffTimer = setInterval(() => {
+                    debuffTimeLeft--;
+                    if (debuffTimeLeft <= 0) {
+                        debuffActive = false;
+                        clearInterval(debuffTimer);
+                    }
+                    updateUI();
+                }, 1000);
+            }
+            updateUI();
+        }
+
+        function handleClick(e) {
+            if (debuffActive) return;
+            checkClickSpeed();
+
+            let power = Math.floor(baseClickPower * clickMultiplier * prestigeMultiplier * permanentBuffMultiplier);
+
+            coins += power;
+            totalClicks++;
+            totalEarned += power;
+
+            const rect = e.target.getBoundingClientRect();
+            const x = e.clientX || (rect.left + rect.width / 2);
+            const y = e.clientY || (rect.top + rect.height / 2);
+
+            createFloatingText(x, y, '+' + formatNumber(power), '#ff5e62');
+            
+            const btn = document.getElementById('clickBtn');
+            btn.style.transform = 'scale(0.95)';
+            setTimeout(() => btn.style.transform = 'scale(1)', 50);
+
+            updateUI();
+        }
+
+        function buyUpgrade(type) {
+            if (type === 'multiplier') {
+                if (coins >= costMultiplier) {
+                    coins -= costMultiplier;
+                    totalSpent += costMultiplier;
+                    clickMultiplier *= 2;
+                    lvlMultiplier++;
+                    costMultiplier *= 2;
+                }
+            } else if (type === 'power') {
+                if (coins >= costPower) {
+                    coins -= costPower;
+                    totalSpent += costPower;
+                    baseClickPower += 5;
+                    lvlPower++;
+                    costPower = Math.floor(costPower * 1.8);
+                }
+            } else if (type === 'auto') {
+                if (coins >= costAutoClickerStart && !hasAutoClicker) {
+                    coins -= costAutoClickerStart;
+                    totalSpent += costAutoClickerStart;
+                    hasAutoClicker = true;
+                    autoClickPower += 100;
+                    startAutoClicker();
+                }
+            } else if (type === 'autoUpgrade') {
+                if (coins >= costAutoUpgrade && hasAutoClicker) {
+                    coins -= costAutoUpgrade;
+                    totalSpent += costAutoUpgrade;
+                    autoClickPower += 50;
+                    lvlAuto++;
+                    costAutoUpgrade = Math.floor(costAutoUpgrade * 1.5);
+                }
+            }
+            updateUI();
+        }
+
+        function startAutoClicker() {
+            setInterval(() => {
+                if (autoClickPower > 0 && !bossBattleActive) {
+                    const gain = Math.floor(autoClickPower * prestigeMultiplier * permanentBuffMultiplier);
+                    coins += gain;
+                    totalEarned += gain;
+                    updateUI();
+                }
+            }, 1000);
+        }
+
+        function prestigePriceMult() {
+            return Math.pow(100, currentLocation - 1);
+        }
+
+        function openSwords() {
+            const loc = locationTranslations[currentLanguage];
+            const location = loc.locations[currentLocation] || `Location ${currentLocation}`;
+            document.getElementById('swordModalTitle').textContent = `⚔️ ${location} - ${currentLanguage === 'ru' ? 'Оружейная' : 'Armory'}`;
+            
+            const shop = document.getElementById('swordShop');
+            shop.innerHTML = '';
+            
+            locationData[currentLocation].swords.forEach((sword, index) => {
+                const card = document.createElement('div');
+                const isOwned = ownedSwords.includes(index);
+                const isCurrent = currentSword && currentSword.index === index;
+                const scaledPrice = sword.price * prestigePriceMult();
+                const canAfford = coins >= scaledPrice;
+
+                const swordName = getSwordName(currentLocation, index);
+
+                card.className = `sword-card ${isOwned ? 'owned' : ''} ${isCurrent ? 'current' : ''} ${!canAfford && !isOwned ? 'locked' : ''}`;
+
+                card.innerHTML = `
+                    <div style="display: flex; align-items: center;">
+                        <img class="sword-image" src="${swordImages[index]}" alt="${swordName}" onerror="this.style.display='none'">
+                        <div class="sword-info">
+                            <h3>${swordName}</h3>
+                            <div class="sword-stats">💥 ${currentLanguage === 'ru' ? 'Урон' : 'Damage'}: ${formatNumber(sword.damage)} | 📊 ${currentLanguage === 'ru' ? 'Уровень' : 'Level'}: ${index + 1}</div>
+                        </div>
+                    </div>
+                    <div class="sword-price">
+                        ${isOwned ? (isCurrent ? (currentLanguage === 'ru' ? '✓ Экипирован' : '✓ Equipped') : (currentLanguage === 'ru' ? '✓ Куплен' : '✓ Bought')) : formatNumber(scaledPrice) + ' 💰'}
+                    </div>
+                `;
+                
+                if (!isOwned && canAfford) {
+                    card.onclick = () => buySword(index);
+                } else if (isOwned && !isCurrent) {
+                    card.onclick = () => equipSword(index);
+                }
+                
+                shop.appendChild(card);
+            });
+            
+            document.getElementById('swordModal').classList.add('active');
+        }
+
+        function buySword(index) {
+            const sword = locationData[currentLocation].swords[index];
+            const scaledPrice = sword.price * prestigePriceMult();
+            if (coins >= scaledPrice && !ownedSwords.includes(index)) {
+                coins -= scaledPrice;
+                totalSpent += scaledPrice;
+                ownedSwords.push(index);
+                swordsBought++;
+                equipSword(index);
+                updateUI();
+                openSwords();
+            }
+        }
+
+        function equipSword(index) {
+            const swordName = getSwordName(currentLocation, index);
+            currentSword = { 
+                name: swordName,
+                damage: locationData[currentLocation].swords[index].damage,
+                index: index 
+            };
+            updateUI();
+            openSwords();
+        }
+
+        function openArmor() {
+            const loc = locationTranslations[currentLanguage];
+            const location = loc.locations[currentLocation] || `Location ${currentLocation}`;
+            document.getElementById('armorModalTitle').textContent = `🛡️ ${location} - ${currentLanguage === 'ru' ? 'Кузница брони' : 'Armor Forge'}`;
+            
+            const shop = document.getElementById('armorShop');
+            shop.innerHTML = '';
+            
+            locationData[currentLocation].armor.forEach((armor, index) => {
+                const card = document.createElement('div');
+                const isOwned = ownedArmor.includes(index);
+                const isCurrent = currentArmor && currentArmor.index === index;
+                const scaledPrice = armor.price * prestigePriceMult();
+                const canAfford = coins >= scaledPrice;
+
+                const armorName = getArmorName(currentLocation, index);
+
+                card.className = `armor-card ${isOwned ? 'owned' : ''} ${isCurrent ? 'current' : ''} ${!canAfford && !isOwned ? 'locked' : ''}`;
+
+                card.innerHTML = `
+                    <div style="display: flex; align-items: center;">
+                        <img class="armor-image" src="${armorImages[index]}" alt="${armorName}" onerror="this.style.display='none'">
+                        <div class="armor-info">
+                            <h3>${armorName}</h3>
+                            <div class="armor-stats">❤️ +${formatNumber(armor.hp)} HP | 📊 ${currentLanguage === 'ru' ? 'Уровень' : 'Level'}: ${index + 1}</div>
+                        </div>
+                    </div>
+                    <div class="armor-price">
+                        ${isOwned ? (isCurrent ? (currentLanguage === 'ru' ? '✓ Экипирована' : '✓ Equipped') : (currentLanguage === 'ru' ? '✓ Куплена' : '✓ Bought')) : formatNumber(scaledPrice) + ' 💰'}
+                    </div>
+                `;
+                
+                if (!isOwned && canAfford) {
+                    card.onclick = () => buyArmor(index);
+                } else if (isOwned && !isCurrent) {
+                    card.onclick = () => equipArmor(index);
+                }
+                
+                shop.appendChild(card);
+            });
+            
+            document.getElementById('armorModal').classList.add('active');
+        }
+
+        function buyArmor(index) {
+            const armor = locationData[currentLocation].armor[index];
+            const scaledPrice = armor.price * prestigePriceMult();
+            if (coins >= scaledPrice && !ownedArmor.includes(index)) {
+                coins -= scaledPrice;
+                totalSpent += scaledPrice;
+                ownedArmor.push(index);
+                armorBought++;
+                equipArmor(index);
+                updateUI();
+                openArmor();
+            }
+        }
+
+        function equipArmor(index) {
+            const armorName = getArmorName(currentLocation, index);
+            currentArmor = { 
+                name: armorName,
+                hp: locationData[currentLocation].armor[index].hp,
+                index: index 
+            };
+            playerMaxHp = basePlayerHp + currentArmor.hp;
+            playerHp = playerMaxHp;
+            playerDefense = Math.floor(currentArmor.hp / 10);
+            updateUI();
+            openArmor();
+        }
+
+        function openBuff() {
+            const t = translations[currentLanguage];
+            document.getElementById('buffModalTitle').textContent = t.buffTitle;
+            
+            const shop = document.getElementById('buffShop');
+            shop.innerHTML = '';
+            
+            const canBuy = !permBuffBoughtInLocation && permanentBuffCount < maxPermanentBuffs;
+            const canAfford = coins >= permBuffCost;
+            
+            const card = document.createElement('div');
+            card.className = `buff-card ${permBuffBoughtInLocation || permanentBuffCount >= maxPermanentBuffs ? 'owned' : ''} ${!canAfford && !permBuffBoughtInLocation ? 'locked' : ''}`;
+            
+            const nextMult = permanentBuffCount + 1;
+            
+            card.innerHTML = `
+                <div class="buff-info">
+                    <h3>${t.buffName}</h3>
+                    <div class="buff-stats">
+                        ${t.buffMultiplier} x${nextMult}<br>
+                        ${t.buffBought} ${permanentBuffCount}/${maxPermanentBuffs}<br>
+                        ${t.buffGlobal}
+                    </div>
+                </div>
+                <div class="buff-price">
+                    ${permBuffBoughtInLocation ? t.buffBoughtHere : 
+                      permanentBuffCount >= maxPermanentBuffs ? t.buffMax : 
+                      formatNumber(permBuffCost) + ' 💰'}
+                </div>
+            `;
+            
+            if (canBuy && canAfford) {
+                card.onclick = () => buyPermBuff();
+            }
+            
+            shop.appendChild(card);
+            
+            document.getElementById('buffModal').classList.add('active');
+        }
+
+        function buyPermBuff() {
+            if (!permBuffBoughtInLocation && permanentBuffCount < maxPermanentBuffs && coins >= permBuffCost) {
+                coins -= permBuffCost;
+                totalSpent += permBuffCost;
+                permanentBuffCount++;
+                permanentBuffMultiplier *= 3;
+                permBuffBoughtInLocation = true;
+                permBuffCost = Math.floor(permBuffCost * 2);
+                updateUI();
+                openBuff();
+            }
+        }
+
+        function openBosses() {
+            if (bossBattleActive) return;
+            
+            const loc = locationTranslations[currentLanguage];
+            const location = loc.locations[currentLocation] || `Location ${currentLocation}`;
+            document.getElementById('bossModalTitle').textContent = `👹 ${location} - ${currentLanguage === 'ru' ? 'Боссы' : 'Bosses'}`;
+            
+            const list = document.getElementById('bossList');
+            list.innerHTML = '';
+            
+            locationData[currentLocation].bosses.forEach((boss, index) => {
+                const bossKey = `${currentLocation}-${index}`;
+                const isDefeated = defeatedBosses.includes(bossKey);
+                const isUnlocked = index === 0 || defeatedBosses.includes(`${currentLocation}-${index - 1}`);
+                
+                const bossData = getBossData(currentLocation, index);
+                
+                const card = document.createElement('div');
+                card.className = `boss-card ${isDefeated ? 'completed' : ''} ${!isDefeated && isUnlocked ? 'current' : ''} ${!isUnlocked ? 'locked' : ''}`;
+                
+                card.innerHTML = `
+                    <div class="boss-header">
+                        <div>
+                            <div class="boss-name">${boss.emoji} ${bossData.name}</div>
+                            <div class="boss-lair">${bossData.lair}</div>
+                        </div>
+                        <div style="font-size: 2em;">${isDefeated ? '✅' : (isUnlocked ? '⚔️' : '🔒')}</div>
+                    </div>
+                    ${!isDefeated && isUnlocked ? `
+                        <div class="boss-stats">
+                            <div class="boss-stat">❤️ HP: ${formatNumber(boss.hp)}</div>
+                            <div class="boss-stat">💥 ${currentLanguage === 'ru' ? 'Урон' : 'Damage'}: ${formatNumber(boss.damage)}</div>
+                            <div class="boss-stat">⏱️ ${currentLanguage === 'ru' ? 'Время' : 'Time'}: ${boss.time} ${currentLanguage === 'ru' ? 'сек' : 'sec'}</div>
+                        </div>
+                    ` : ''}
+                    ${isDefeated ? '<div style="text-align: center; margin-top: 10px;">✓ ' + (currentLanguage === 'ru' ? 'Побеждён!' : 'Defeated!') + '</div>' : ''}
+                    ${!isUnlocked ? '<div style="text-align: center; margin-top: 10px;">🔒 ' + (currentLanguage === 'ru' ? 'Победите предыдущего босса' : 'Defeat previous boss') + '</div>' : ''}
+                `;
+                
+                if (isUnlocked && !isDefeated) {
+                    card.onclick = () => startBossBattle(index);
+                }
+                
+                list.appendChild(card);
+            });
+            
+            document.getElementById('bossModal').classList.add('active');
+        }
+
+        function startBossBattle(index) {
+            const boss = locationData[currentLocation].bosses[index];
+            const bossData = getBossData(currentLocation, index);
+            const t = translations[currentLanguage];
+            
+            const swordName = getSwordName(currentLocation, index);
+            if (!ownedSwords.includes(index)) {
+                alert(`${t.needSword} ${swordName} ${t.forThisBoss}`);
+                openSwords();
+                return;
+            }
+            
+            if (ownedArmor.length === 0) {
+                alert(t.buyArmor);
+                openArmor();
+                return;
+            }
+            
+            currentBossIndex = index;
+            currentBossHp = boss.hp;
+            maxBossHp = boss.hp;
+            currentBossDamage = boss.damage;
+            bossTimeLeft = boss.time;
+            bossAttackTimeLeft = 10;
+            bossBattleActive = true;
+            
+            const swordDamage = locationData[currentLocation].swords[index].damage;
+            currentSword = { 
+                name: swordName,
+                damage: swordDamage,
+                index: index 
+            };
+            
+            playerHp = playerMaxHp;
+            
+            document.getElementById('battleBossName').textContent = `${boss.emoji} ${bossData.name}`;
+            document.getElementById('battleBossEmoji').textContent = boss.emoji;
+            document.getElementById('battleBossLair').textContent = bossData.lair;
+            document.getElementById('battleHp').textContent = formatNumber(currentBossHp);
+            document.getElementById('battleMaxHp').textContent = formatNumber(maxBossHp);
+            document.getElementById('battleSwordDmg').textContent = formatNumber(currentSword.damage);
+            document.getElementById('battleBossDmg').textContent = formatNumber(currentBossDamage);
+            document.getElementById('battleDefense').textContent = formatNumber(playerDefense);
+            document.getElementById('battleTimeLeft').textContent = bossTimeLeft;
+            document.getElementById('bossAttackTimer').textContent = bossAttackTimeLeft;
+            document.getElementById('battleHpBar').style.width = '100%';
+            document.getElementById('battlePlayerHp').textContent = formatNumber(playerHp);
+            document.getElementById('battlePlayerMaxHp').textContent = formatNumber(playerMaxHp);
+            document.getElementById('battlePlayerHpBar').style.width = '100%';
+            
+            closeModal('bossModal');
+            document.getElementById('battleModal').classList.add('active');
+            
+            if (bossTimer) clearInterval(bossTimer);
+            bossTimer = setInterval(() => {
+                bossTimeLeft--;
+                document.getElementById('battleTimeLeft').textContent = bossTimeLeft;
+                
+                if (bossTimeLeft <= 0) {
+                    defeatBoss(false);
+                }
+            }, 1000);
+            
+            if (bossAttackTimer) clearInterval(bossAttackTimer);
+            bossAttackTimer = setInterval(() => {
+                bossAttackTimeLeft--;
+                document.getElementById('bossAttackTimer').textContent = bossAttackTimeLeft;
+                
+                if (bossAttackTimeLeft <= 0) {
+                    bossAttack();
+                    bossAttackTimeLeft = 10;
+                }
+            }, 1000);
+        }
+
+        function bossAttack() {
+            const damageAfterDefense = Math.max(1, currentBossDamage - playerDefense);
+            playerHp -= damageAfterDefense;
+            
+            showDamage(window.innerWidth/2, window.innerHeight/2, '-' + formatNumber(damageAfterDefense), '#ff0000');
+            
+            if (playerHp <= 0) {
+                playerHp = 0;
+                defeatBoss(false);
+            }
+            
+            updateBattleUI();
+        }
+
+        function attackBoss(e) {
+            if (!bossBattleActive) return;
+            
+            const damage = currentSword.damage * prestigeMultiplier * permanentBuffMultiplier;
+            currentBossHp -= damage;
+            
+            if (currentBossHp <= 0) {
+                currentBossHp = 0;
+                defeatBoss(true);
+                return;
+            }
+            
+            const rect = e.target.getBoundingClientRect();
+            showDamage(rect.left + rect.width/2, rect.top, '-' + formatNumber(damage), '#ff0000');
+            
+            updateBattleUI();
+        }
+
+        function showDamage(x, y, text, color) {
+            const el = document.createElement('div');
+            el.className = color === '#00ff00' ? 'heal-display' : 'damage-display';
+            el.textContent = text;
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            el.style.color = color;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 800);
+        }
+
+        function updateBattleUI() {
+            const bossPercent = (currentBossHp / maxBossHp) * 100;
+            const playerPercent = (playerHp / playerMaxHp) * 100;
+            
+            document.getElementById('battleHpBar').style.width = bossPercent + '%';
+            document.getElementById('battleHp').textContent = formatNumber(currentBossHp);
+            document.getElementById('battlePlayerHpBar').style.width = playerPercent + '%';
+            document.getElementById('battlePlayerHp').textContent = formatNumber(playerHp);
+        }
+
+        function defeatBoss(victory) {
+            clearInterval(bossTimer);
+            clearInterval(bossAttackTimer);
+            bossBattleActive = false;
+            closeModal('battleModal');
+            
+            if (victory) {
+                const bossKey = `${currentLocation}-${currentBossIndex}`;
+                if (!defeatedBosses.includes(bossKey)) {
+                    defeatedBosses.push(bossKey);
+                    bossesKilled++;
+                    
+                    const reward = maxBossHp;
+                    coins += reward;
+                    totalEarned += reward;
+                    
+                    const t = translations[currentLanguage];
+                    alert(`${t.victory}${formatNumber(reward)} ${t.coins}`);
+                    
+                    const allDefeated = locationData[currentLocation].bosses.every((_, i) => 
+                        defeatedBosses.includes(`${currentLocation}-${i}`)
+                    );
+                    
+                    if (allDefeated && currentLocation < maxLocations) {
+                        transitionReady = true;
+                        checkLocationComplete();
+                    } else if (allDefeated && currentLocation === maxLocations) {
+                        setTimeout(() => {
+                            document.getElementById('transitionTitle').textContent = t.victoryTitle;
+                            document.getElementById('transitionMessage').textContent = t.victoryMessage;
+                            document.getElementById('bonusDisplay').style.display = 'none';
+                            document.getElementById('transitionScreen').classList.add('active');
+                        }, 1000);
+                    }
+                }
+            } else {
+                const t = translations[currentLanguage];
+                alert(t.died);
+                playerHp = playerMaxHp;
+            }
+            
+            updateUI();
+            openBosses();
+        }
+
+        function endBattle(victory) {
+            if (bossBattleActive) {
+                defeatBoss(victory);
+            } else {
+                closeModal('battleModal');
+            }
+        }
+
+        function checkLocationComplete() {
+            const allBossesDefeated = locationData[currentLocation].bosses.every((_, i) => 
+                defeatedBosses.includes(`${currentLocation}-${i}`)
+            );
+            
+            if (coins >= currentGoal && allBossesDefeated && currentLocation < maxLocations && !hasTransitioned && transitionReady) {
+                hasTransitioned = true;
+                setTimeout(transitionToNextLocation, 1500);
+            }
+        }
+
+        function transitionToNextLocation() {
+            const newPrestigeMult = prestigeMultiplier * 2;
+            document.getElementById('newPrestigeMult').textContent = formatNumber(newPrestigeMult);
+            document.getElementById('transitionScreen').classList.add('active');
+            
+            setTimeout(() => {
+                currentLocation++;
+                prestigeMultiplier *= 2;
+                currentGoal = getLocationGoal(currentLocation);
+                
+                coins = 0;
+                baseClickPower = 1;
+                clickMultiplier = 1;
+                autoClickPower = 0;
+                hasAutoClicker = false;
+                lvlMultiplier = 1;
+                costMultiplier = 100;
+                lvlPower = 1;
+                costPower = 500;
+                lvlAuto = 0;
+                costAutoUpgrade = 20000;
+                hasTransitioned = false;
+                transitionReady = false;
+                permBuffBoughtInLocation = false;
+                
+                ownedSwords = [];
+                ownedArmor = [];
+                currentSword = null;
+                currentArmor = null;
+                
+                document.body.className = `location-${currentLocation}`;
+                createParticles();
+                
+                document.getElementById('transitionScreen').classList.remove('active');
+                updateUI();
+            }, 3000);
+        }
+
+        function openStats() {
+            document.getElementById('statTotalClicks').textContent = formatNumber(totalClicks);
+            document.getElementById('statTotalEarned').textContent = formatNumber(totalEarned);
+            document.getElementById('statTotalSpent').textContent = formatNumber(totalSpent);
+            document.getElementById('statBossesKilled').textContent = bossesKilled;
+            document.getElementById('statCheatDetections').textContent = cheatDetections;
+            document.getElementById('statMultBought').textContent = lvlMultiplier - 1;
+            document.getElementById('statPowerBought').textContent = lvlPower - 1;
+            document.getElementById('statSwordsBought').textContent = swordsBought;
+            document.getElementById('statArmorBought').textContent = armorBought;
+            document.getElementById('statPermBuffs').textContent = permanentBuffCount;
+            document.getElementById('statsModal').classList.add('active');
+        }
+
+        function closeModal(id) {
+            if (id === 'battleModal' && bossBattleActive) return;
+            document.getElementById(id).classList.remove('active');
+        }
+
+        function createFloatingText(x, y, text, color) {
+            const el = document.createElement('div');
+            el.className = 'floating-text';
+            el.textContent = text;
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            el.style.color = color;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        // Инициализация
+        window.onload = async function() {
+            const savedLang = localStorage.getItem('megaClickerLanguage');
+            if (savedLang) {
+                setLanguage(savedLang);
+            }
+
+            if (getToken()) {
+                await loadGame();
+            }
+        };
+
+        window.addEventListener('resize', () => createParticles());
+    </script>
+</body>
+</html>
