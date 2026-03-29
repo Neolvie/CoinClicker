@@ -365,21 +365,88 @@
             transition: width 0.3s;
         }
 
-        .debuff-warning {
-            background: linear-gradient(135deg, #ff0000 0%, #ff6b6b 100%);
-            color: white;
-            padding: 10px;
-            border-radius: 10px;
-            margin-bottom: 15px;
+        /* ========== ЭКРАН БЛОКИРОВКИ ========== */
+        .ban-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+            padding: 20px;
+        }
+        .ban-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .ban-message {
+            font-size: 2em;
+            color: #ff416c;
             font-weight: bold;
-            animation: debuffPulse 0.5s infinite;
-            display: none;
+            text-align: center;
+            margin-bottom: 20px;
+            animation: pulse 1s infinite;
         }
-
-        @keyframes debuffPulse {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.02); }
+        .ban-timer {
+            font-size: 1.5em;
+            color: white;
+            background: rgba(255, 65, 108, 0.3);
+            padding: 15px 30px;
+            border-radius: 10px;
+            margin-bottom: 20px;
         }
+        .ban-icon {
+            font-size: 5em;
+            margin-bottom: 20px;
+        }
+        .ban-input-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .ban-input-label {
+            color: #fff;
+            font-size: 1em;
+            opacity: 0.8;
+        }
+        .ban-input {
+            padding: 10px 20px;
+            font-size: 1.2em;
+            border: 2px solid #ff416c;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            text-align: center;
+            width: 200px;
+            transition: all 0.3s;
+        }
+        .ban-input:focus {
+            outline: none;
+            border-color: #fff;
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .ban-input.used {
+            opacity: 0.5;
+            pointer-events: none;
+            border-color: #666;
+        }
+        .ban-input-hint {
+            color: #aaa;
+            font-size: 0.8em;
+            margin-top: 5px;
+        }
+        .ban-message-success { color: #56ab2f; animation: none; }
+        .ban-message-error { color: #ff0000; animation: shake 0.5s; }
 
         .prestige-info {
             background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
@@ -462,7 +529,6 @@
 
         .click-btn:hover { transform: scale(1.05); }
         .click-btn:active { transform: scale(0.95); }
-        .click-btn.debuffed { filter: grayscale(0.8); animation: shake 0.5s infinite; }
 
         @keyframes shake {
             0%, 100% { transform: translateX(0); }
@@ -1149,8 +1215,16 @@
             </div>
         </div>
 
-        <div class="debuff-warning" id="debuffWarning">
-            ⚠️ ОБНАРУЖЕН АВТОКЛИКЕР! Все кнопки заблокированы на <span id="debuffTime">60</span> сек!
+        <!-- ========== ЭКРАН БЛОКИРОВКИ ========== -->
+        <div class="ban-overlay" id="banOverlay">
+            <div class="ban-icon">⛔</div>
+            <div class="ban-message" id="banMessage">Так нельзя, подумай о своем поведении</div>
+            <div class="ban-timer">⏱️ <span id="banTime">60</span> сек</div>
+            <div class="ban-input-container" id="banInputContainer">
+                <div class="ban-input-label" id="banInputLabel">Напишите "sorry" для разбана:</div>
+                <input type="text" class="ban-input" id="banInput" placeholder="sorry" maxlength="20" autocomplete="off">
+                <div class="ban-input-hint" id="banInputHint">⚠️ Только на английском! Одна попытка!</div>
+            </div>
         </div>
 
         <div class="permanent-buff-info" id="permBuffInfo">
@@ -1593,7 +1667,14 @@
                 buffMax: '✓ Максимум',
                 
                 // Goal
-                goalText: 'Цель'
+                goalText: 'Цель',
+
+                // Ban
+                banMessage: 'Так нельзя, подумай о своем поведении',
+                banInputLabel: 'Напишите "sorry" для разбана:',
+                banInputHint: '⚠️ Только на английском! Одна попытка!',
+                banSuccess: '✅ Извинение принято! Разбан!',
+                banError: '❌ Неправильно! +30 секунд!'
             },
             en: {
                 // Auth
@@ -1724,7 +1805,14 @@
                 buffMax: '✓ Maximum',
                 
                 // Goal
-                goalText: 'Goal'
+                goalText: 'Goal',
+
+                // Ban
+                banMessage: 'This is not allowed, think about your behavior',
+                banInputLabel: 'Type "sorry" to unban:',
+                banInputHint: '⚠️ English only! One attempt!',
+                banSuccess: '✅ Apology accepted! Unbanned!',
+                banError: '❌ Wrong! +30 seconds!'
             }
         };
 
@@ -1924,6 +2012,7 @@
             }
             
             localStorage.setItem('megaClickerLanguage', lang);
+            updateBanMessage();
         }
 
         function updateLocationBadge() {
@@ -2155,6 +2244,7 @@
                 defeatedBosses,
                 debuffActive,
                 debuffTimeLeft,
+                banInputUsed,
             };
             await apiCall('POST', '/api/game', gameData);
         }
@@ -2202,6 +2292,7 @@
             defeatedBosses = data.defeatedBosses || [];
             debuffActive = data.debuffActive || false;
             debuffTimeLeft = data.debuffTimeLeft || 0;
+            banInputUsed = data.banInputUsed || false;
 
             document.getElementById('authScreen').style.display = 'none';
             document.getElementById('gameContainer').classList.add('active');
@@ -2211,6 +2302,26 @@
             createParticles();
 
             updateUI();
+
+            // Восстанавливаем блокировку если была активна при сохранении
+            if (debuffActive && debuffTimeLeft > 0) {
+                const banOverlay = document.getElementById('banOverlay');
+                banOverlay.classList.add('active');
+                document.getElementById('banTime').textContent = debuffTimeLeft;
+                updateBanMessage();
+                setupBanInput();
+                if (debuffTimer) clearInterval(debuffTimer);
+                debuffTimer = setInterval(() => {
+                    debuffTimeLeft--;
+                    document.getElementById('banTime').textContent = debuffTimeLeft;
+                    if (debuffTimeLeft <= 0) {
+                        debuffActive = false;
+                        clearInterval(debuffTimer);
+                        banOverlay.classList.remove('active');
+                    }
+                    updateUI();
+                }, 1000);
+            }
 
             setInterval(saveGame, 30000);
         }
@@ -2342,6 +2453,7 @@
         let debuffActive = false;
         let debuffTimeLeft = 0;
         let debuffTimer = null;
+        let banInputUsed = false;
 
         const bossImages = ['https://example.com/boss1.jpg', 'https://example.com/boss2.jpg', 'https://example.com/boss3.jpg', 'https://example.com/boss4.jpg', 'https://example.com/boss5.jpg'];
         const swordImages = ['https://example.com/sword1.jpg', 'https://example.com/sword2.jpg', 'https://example.com/sword3.jpg', 'https://example.com/sword4.jpg', 'https://example.com/sword5.jpg'];
@@ -2527,27 +2639,6 @@
                 document.getElementById('costAuto').textContent = formatNumber(costAutoUpgrade);
             }
 
-            const clickBtn = document.getElementById('clickBtn');
-            const debuffWarning = document.getElementById('debuffWarning');
-            if (debuffActive) {
-                clickBtn.classList.add('debuffed');
-                clickBtn.disabled = true;
-                debuffWarning.style.display = 'block';
-                document.getElementById('debuffTime').textContent = debuffTimeLeft;
-                document.querySelectorAll('.upgrade-card, .sword-card, .armor-card, .action-btn:not(.logout-btn):not(.settings-btn):not(.leaderboard-btn)').forEach(el => {
-                    el.style.pointerEvents = 'none';
-                    el.style.opacity = '0.4';
-                });
-            } else {
-                clickBtn.classList.remove('debuffed');
-                clickBtn.disabled = false;
-                debuffWarning.style.display = 'none';
-                document.querySelectorAll('.upgrade-card, .sword-card, .armor-card, .action-btn:not(.logout-btn):not(.settings-btn):not(.leaderboard-btn)').forEach(el => {
-                    el.style.pointerEvents = '';
-                    el.style.opacity = '';
-                });
-            }
-
             updateLocationIndicator();
             checkLocationComplete();
         }
@@ -2568,27 +2659,85 @@
             
             if (clickTimes.length >= 5) {
                 const timeSpan = now - clickTimes[0];
-                if (timeSpan < 100) {
+                if (timeSpan < 275) {
                     activateDebuff();
                     clickTimes = [];
                 }
             }
         }
 
+        function updateBanMessage() {
+            const t = translations[currentLanguage];
+            document.getElementById('banMessage').textContent = t.banMessage;
+            document.getElementById('banInputLabel').textContent = t.banInputLabel;
+            document.getElementById('banInputHint').textContent = t.banInputHint;
+        }
+
+        function setupBanInput() {
+            const banInput = document.getElementById('banInput');
+            banInput.value = '';
+            banInput.disabled = false;
+            banInput.classList.remove('used');
+            banInput.onkeydown = function(e) {
+                if (e.key === 'Enter') checkBanInput();
+            };
+        }
+
+        function checkBanInput() {
+            if (banInputUsed) return;
+            const banInput = document.getElementById('banInput');
+            const banMessage = document.getElementById('banMessage');
+            const t = translations[currentLanguage];
+            const inputValue = banInput.value.trim().toLowerCase();
+            banInputUsed = true;
+            banInput.disabled = true;
+            banInput.classList.add('used');
+            if (inputValue === 'sorry') {
+                debuffActive = false;
+                debuffTimeLeft = 0;
+                if (debuffTimer) clearInterval(debuffTimer);
+                document.getElementById('banOverlay').classList.remove('active');
+                banMessage.textContent = t.banSuccess;
+                banMessage.classList.add('ban-message-success');
+                setTimeout(() => {
+                    banMessage.classList.remove('ban-message-success');
+                    updateBanMessage();
+                }, 2000);
+            } else {
+                debuffTimeLeft += 30;
+                document.getElementById('banTime').textContent = debuffTimeLeft;
+                banMessage.textContent = t.banError;
+                banMessage.classList.add('ban-message-error');
+                setTimeout(() => {
+                    banMessage.classList.remove('ban-message-error');
+                    updateBanMessage();
+                }, 2000);
+            }
+            updateUI();
+        }
+
         function activateDebuff() {
             if (debuffActive) {
                 debuffTimeLeft += 60;
+                document.getElementById('banTime').textContent = debuffTimeLeft;
             } else {
                 debuffActive = true;
                 debuffTimeLeft = 60;
+                banInputUsed = false;
                 cheatDetections++;
-                
+                const banOverlay = document.getElementById('banOverlay');
+                banOverlay.classList.add('active');
+                document.getElementById('banTime').textContent = debuffTimeLeft;
+                updateBanMessage();
+                setupBanInput();
                 if (debuffTimer) clearInterval(debuffTimer);
                 debuffTimer = setInterval(() => {
                     debuffTimeLeft--;
+                    document.getElementById('banTime').textContent = debuffTimeLeft;
                     if (debuffTimeLeft <= 0) {
                         debuffActive = false;
                         clearInterval(debuffTimer);
+                        banOverlay.classList.remove('active');
                     }
                     updateUI();
                 }, 1000);

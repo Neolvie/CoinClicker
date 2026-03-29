@@ -111,6 +111,7 @@ def default_game_data() -> dict:
         "clickTimes": [],
         "debuffActive": False,
         "debuffTimeLeft": 0,
+        "banInputUsed": False,
     }
 
 

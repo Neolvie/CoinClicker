@@ -130,11 +130,14 @@ class TestGame:
         assert data["coins"] == 0
         assert data["currentLocation"] == 1
         assert data["prestigeMultiplier"] == 1
+        assert data["debuffActive"] is False
+        assert data["banInputUsed"] is False
 
     def test_save_and_reload_game(self, client):
         token = self._token(client)
         payload = {"coins": 9999, "currentLocation": 3, "prestigeMultiplier": 4,
-                   "totalClicks": 500}
+                   "totalClicks": 500, "debuffActive": True, "debuffTimeLeft": 42,
+                   "banInputUsed": True}
         r = client.post("/api/game",
                         data=json.dumps(payload),
                         content_type="application/json",
@@ -148,6 +151,9 @@ class TestGame:
         assert data["currentLocation"] == 3
         assert data["prestigeMultiplier"] == 4
         assert data["totalClicks"] == 500
+        assert data["debuffActive"] is True
+        assert data["debuffTimeLeft"] == 42
+        assert data["banInputUsed"] is True
 
     def test_game_requires_auth(self, client):
         r = client.get("/api/game")
@@ -166,6 +172,50 @@ class TestGame:
                     content_type="application/json", headers=auth_headers(token))
         r = client.get("/api/game", headers=auth_headers(token))
         assert r.get_json()["coins"] == 200
+
+
+# ── ban / anti-cheat state ─────────────────────────────────────────────────
+
+class TestBanState:
+    def _token(self, client):
+        register(client)
+        return login(client).get_json()["token"]
+
+    def test_ban_fields_default_false(self, client):
+        token = self._token(client)
+        data = client.get("/api/game", headers=auth_headers(token)).get_json()
+        assert data["debuffActive"] is False
+        assert data["banInputUsed"] is False
+
+    def test_ban_state_persisted(self, client):
+        token = self._token(client)
+        client.post("/api/game",
+                    data=json.dumps({"debuffActive": True, "debuffTimeLeft": 55,
+                                     "banInputUsed": False, "cheatDetections": 2}),
+                    content_type="application/json", headers=auth_headers(token))
+        data = client.get("/api/game", headers=auth_headers(token)).get_json()
+        assert data["debuffActive"] is True
+        assert data["debuffTimeLeft"] == 55
+        assert data["cheatDetections"] == 2
+
+    def test_ban_input_used_persisted(self, client):
+        token = self._token(client)
+        client.post("/api/game",
+                    data=json.dumps({"banInputUsed": True}),
+                    content_type="application/json", headers=auth_headers(token))
+        data = client.get("/api/game", headers=auth_headers(token)).get_json()
+        assert data["banInputUsed"] is True
+
+    def test_ban_clears_after_unban(self, client):
+        token = self._token(client)
+        # Simulate unban: debuffActive=False, debuffTimeLeft=0
+        client.post("/api/game",
+                    data=json.dumps({"debuffActive": False, "debuffTimeLeft": 0,
+                                     "banInputUsed": True}),
+                    content_type="application/json", headers=auth_headers(token))
+        data = client.get("/api/game", headers=auth_headers(token)).get_json()
+        assert data["debuffActive"] is False
+        assert data["debuffTimeLeft"] == 0
 
 
 # ── /api/leaderboard ───────────────────────────────────────────────────────
